@@ -4,12 +4,6 @@
   window.GAME = window.GAME || { scenes: {}, characters: {} };
   window.GAME.roles = [
     {
-      "id": "beth",
-      "name": "Beth",
-      "lines": 40,
-      "minor": false
-    },
-    {
       "id": "doyle",
       "name": "Doyle",
       "lines": 39,
@@ -22,9 +16,21 @@
       "minor": false
     },
     {
+      "id": "beth",
+      "name": "Beth",
+      "lines": 35,
+      "minor": false
+    },
+    {
       "id": "josh",
       "name": "Josh",
       "lines": 21,
+      "minor": false
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "lines": 18,
       "minor": false
     },
     {
@@ -43,12 +49,6 @@
       "id": "richard",
       "name": "Richard",
       "lines": 15,
-      "minor": false
-    },
-    {
-      "id": "marcus",
-      "name": "Marcus",
-      "lines": 14,
       "minor": false
     },
     {

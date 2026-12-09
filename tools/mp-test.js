@@ -37,7 +37,7 @@ function players(n) {
 }
 
 check('every spoken line maps to a role', () => {
-  const ids = new Set(ROLES.map(r => r.id));
+  const ids = new Set(ROLES.map(r => r.id).concat('rebecca'));
   Object.keys(GAME.scenes).forEach(id => {
     const paras = (GAME.scenes[id].text || []).map(p => (typeof p === 'string' ? { t: p } : { t: p.t, who: p.who }));
     Stage.beats(paras, Stage.speakerFor(id)).forEach(b => {

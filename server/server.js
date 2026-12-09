@@ -389,7 +389,7 @@ function handle(ws, msg) {
     case 'reassign': {
       if (!isNarrator || !s || msg.seq !== s.seq) return;
       const b = s.beats[msg.index];
-      if (!b || (msg.role !== 'narrator' && ROLE_IDS.indexOf(msg.role) === -1)) return;
+      if (!b || (msg.role !== 'narrator' && ROLE_IDS.indexOf(msg.role) === -1) || (b.who || 'narrator') === msg.role) return;
       const entry = { at: new Date().toISOString(), scene: s.id, index: msg.index, text: b.text.slice(0, 120), from: b.who || 'narrator', to: msg.role };
       console.log('[reassign]', JSON.stringify(entry));
       fs.appendFile(REASSIGN_LOG, JSON.stringify(entry) + '\n', () => {});

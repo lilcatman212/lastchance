@@ -56,7 +56,7 @@
     portraits: ['josh', 'richard', 'amir', 'janice', 'jimmy', 'mari', 'marcus', 'doyle', 'sully', 'walt'],
 
     names: {
-      beth: 'Beth', josh: 'Josh', richard: 'Richard', amir: 'Amir', janice: 'Janice', jimmy: 'Jimmy',
+      beth: 'Beth', rebecca: 'Rebecca', josh: 'Josh', richard: 'Richard', amir: 'Amir', janice: 'Janice', jimmy: 'Jimmy',
       mari: 'Mari', marcus: 'Marcus', doyle: 'Doyle', sully: 'Sully', walt: 'Walt', tony: 'Tony', kev: 'Kev', moss: 'Moss'
     }
   };

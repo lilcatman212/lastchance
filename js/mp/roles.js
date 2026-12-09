@@ -85,7 +85,7 @@
 
   // Who delivers a line: narration and reassigned lines go to the narrator; unclaimed roles are played by the game.
   function beatOwner(assignments, beat, narratorId) {
-    if (!beat.who || beat.who === 'narrator') return narratorId;
+    if (!beat.who || beat.who === 'narrator' || beat.who === 'rebecca') return narratorId;
     return assignments[beat.who] || 'game';
   }
 
