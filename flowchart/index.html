@@ -70,10 +70,10 @@
   <p class="meta">Generated from the game data. Three levels: the big picture, one diagram per phase, then a card for every scene with each choice, its requirements, its effects and where it leads.</p>
   <div class="stats">
     <div><b>152</b>scenes</div>
-    <div><b>134</b>player choices</div>
+    <div><b>133</b>player choices</div>
     <div><b>17</b>hidden routers</div>
     <div><b>10</b>end scenes</div>
-    <div><b>75</b>flags</div>
+    <div><b>74</b>flags</div>
     <div><b>13</b>clues</div>
   </div>
   <p class="legend meta"><span class="cond">requires: ...</span> a condition for the choice to appear <span class="fx">effect</span> what the choice changes <span class="tag">router</span> a hidden scene that picks the next scene from the hidden state</p>
@@ -110,7 +110,7 @@
   LATE["Late report<br/>suspicion +1 at night, +3 by day"]
   JM["Jimmy at the shelter<br/>calm / neutral / hostile / fight or flee"]
   FIGHT(["ENDING: Killed at the shelter"])
-  CONF["Confront Amir (needs clues)<br/>calm / hostile / bluff<br/>evening at his apartment"]
+  CONF["Accuse Amir: confront him first<br/>calm / hostile / bluff<br/>evening at his apartment"]
   ACC{"Accuse a suspect"}
   AMIR{"Accuse Amir:<br/>4+ counting clues incl. syringe?"}
   JUST(["ENDING: Justice served<br/>+ clinic epilogue"])
@@ -141,14 +141,12 @@
   D1MON --> JM
   TUE --> JM
   JM -->|"lose the fight"| FIGHT
-  D1MON -->|"enough clues"| CONF
-  TUE -->|"enough clues"| CONF
   CONF -->|"strong evidence, or successful bluff"| CONFESS
-  CONF -->|"fails: locked out"| TUE
+  CONF -->|"fails: take it to Doyle"| AMIR
   D1MON --> ACC
   TUE --> ACC
   N1 --> ACC
-  ACC -->|"Amir"| AMIR
+  ACC -->|"Amir"| CONF
   AMIR -->|"yes"| JUST
   AMIR -->|"no"| WALK
   ACC -->|"Richard / Jimmy / Josh / Janice"| WRONG
@@ -165,7 +163,6 @@
     <table>
       <tr><td>Starting actions</td><td>10</td></tr>
       <tr><td>Counting clues (plus the syringe) to convict Amir</td><td>4</td></tr>
-      <tr><td>Counting clues before "Confront Amir" appears</td><td>2</td></tr>
       <tr><td>Suspicion that makes Beth a suspect at the scene</td><td>3</td></tr>
       <tr><td>Suspicion after custody that leads to charges</td><td>6</td></tr>
       <tr><td>Suspicion at trial that leads to a conviction</td><td>10</td></tr>
@@ -173,7 +170,7 @@
     <h3>Clues</h3>
     <table><tr><th>Clue</th><th>Role</th><th>Points to</th></tr><tr><td>C_SYRINGE</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_EMAIL_CLINIC</td><td>context / red herring</td><td>amir</td></tr><tr><td>C_TEXT_AMIR</td><td>context / red herring</td><td>amir</td></tr><tr><td>C_SULLY_AMIR</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_PUB_GIRL</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_CAMERA</td><td>context / red herring</td><td>amir</td></tr><tr><td>C_MARI</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_JANICE_RENT</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_RICHARD_SIGHTING</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_JIMMY_CLOSE</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_JOSH_CALL</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_AMIR_SLIP</td><td>counts toward conviction</td><td>amir</td></tr><tr><td>C_SHOE_BLOOD</td><td>context / red herring</td><td>jimmy</td></tr></table>
     <h3>Flags set anywhere in the game</h3>
-    <p class="meta">a1_t1, a1_t2, a1_t3, a1_t4, a2_done, accused, amir_cold, amir_locked, amir_pub, blood_confirmed, camera_gap, concealed, confessed, daytime, deflected_josh, embellished, found_rebecca, freed_after_trial, has_friend, investigating_alone, j1, j2, j3, j4, j_press, j_truth, jailed, janice_done, jimmy_bad_night, jimmy_lost, jimmy_subdued, knows_jimmy, knows_mari, knows_shelter, late_report, lawyer, lead_amir, lead_find_shelter, lead_janice, lead_jimmy, lead_josh, lead_marcus, lead_mari, lead_plus1, lead_richard, left_quiet, lied_about_scene, lied_to_josh, marriage_snap, night1_end, night2_end, not_suspect, read_josh_exposure, released, reported, richard_cleared, scene_preserved, seen_blackberry, seen_computer, shelter_noise, shoe_examined, syringe_done, tip_richard_forum, told_josh, told_marcus, told_police_clinic, told_scene_details, touched_scene, tried_find, tried_janice, tried_jimmy, tried_marcus, tried_mari, where_snap, where_vague</p>
+    <p class="meta">a1_t1, a1_t2, a1_t3, a1_t4, accused, amir_cold, amir_locked, amir_pub, blood_confirmed, camera_gap, concealed, confessed, daytime, deflected_josh, embellished, found_rebecca, freed_after_trial, has_friend, investigating_alone, j1, j2, j3, j4, j_press, j_truth, jailed, janice_done, jimmy_bad_night, jimmy_lost, jimmy_subdued, knows_jimmy, knows_mari, knows_shelter, late_report, lawyer, lead_amir, lead_find_shelter, lead_janice, lead_jimmy, lead_josh, lead_marcus, lead_mari, lead_plus1, lead_richard, left_quiet, lied_about_scene, lied_to_josh, marriage_snap, night1_end, night2_end, not_suspect, read_josh_exposure, released, reported, richard_cleared, scene_preserved, seen_blackberry, seen_computer, shelter_noise, shoe_examined, syringe_done, tip_richard_forum, told_josh, told_marcus, told_police_clinic, told_scene_details, touched_scene, tried_find, tried_janice, tried_jimmy, tried_marcus, tried_mari, where_snap, where_vague</p>
   </section>
 
   
@@ -235,7 +232,7 @@
     
     
     <p class="meta">on entering: <span class="fx">set has_friend; marcus trust +2; journal x1</span></p>
-    <details><summary>scene text</summary><p>Thirty people squeeze into a room built for ten. Someone has taped balloons to the vending machine. Someone else has hidden a bottle of bourbon in the filing cabinet and thinks nobody knows.</p><p>Marcus taps a plastic fork against a coffee mug. &quot;Nine years,&quot; he says. &quot;Nine years, and she never once let me drive.&quot; The room roars. You laugh harder than the joke deserves, and your eyes sting.</p><p>You keep catching yourself checking the clock. At half past ten Marcus notices and steers you toward the door with a hand on your shoulder.</p><p>&quot;Go home to your wife.&quot; He lowers his voice. &quot;And Beth. Whatever you need, any time, day or night. Whatever it is, you call me. I mean that.&quot;</p><p>You tell him you will. It is just before eleven when you reach the corner store. The clerk is already pulling the gate down, and you talk him into one jar of dill pickles.</p></details>
+    <details><summary>scene text</summary><p>Thirty people squeeze into a room built for ten. Someone has taped balloons to the vending machine. Someone else has hidden a bottle of bourbon in the filing cabinet and thinks nobody knows.</p><p>Marcus taps a plastic fork against a coffee mug. &quot;Nine years,&quot; he says. &quot;Nine years, and she never once let me drive.&quot; The room roars while Beth laughs harder than the joke deserves.</p><p>You keep catching yourself checking the clock. At half past ten Marcus notices and steers you toward the door with a hand on your shoulder.</p><p>&quot;Go home to your wife.&quot; He lowers his voice. &quot;And Beth. Whatever you need, any time, day or night. Whatever it is, you call me. I mean that.&quot;</p><p>You tell him you will. It is just before eleven when you reach the corner store. The clerk is already pulling the gate down, and you talk him into one jar of dill pickles.</p></details>
     
     <ol class="outs">
       <li>
@@ -1167,8 +1164,6 @@
   H_hub -->|"Visit Plus 1, Amir's bar. [if (amir_pub clue C_SULLY_AMIR) && !le...]"| x_L_plus1
   x_R_mari[/"to R_mari<br/>Phase 4b"/]
   H_hub -->|"Find Mari at the diner across from Plus 1. [if knows_mari && !lead_mari && d.actio...]"| x_R_mari
-  x_A2_start[/"to A2_start<br/>Phase 8"/]
-  H_hub -->|"Confront Amir with what you know. [if var cold = amir_cold && (amir_cold_...]"| x_A2_start
   x_Q0_arrive[/"to Q0_arrive<br/>Phase 2"/]
   H_hub -->|"Call Doyle and report Rebecca's death. [if investigating_alone; NOT reported]"| x_Q0_arrive
   x_X_accuse[/"to X_accuse<br/>Phase 8"/]
@@ -1190,7 +1185,7 @@
   classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
   classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
   class H_loop route
-  class x_L_josh,x_L_richard,x_A1_arrive,x_R_janice,x_R_find,x_R_jimmy,x_R_marcus,x_L_plus1,x_R_mari,x_A2_start,x_Q0_arrive,x_X_accuse,x_F0_funeral,x_X_final,x_N1_sleep,x_N2_sleep ext</pre></div>
+  class x_L_josh,x_L_richard,x_A1_arrive,x_R_janice,x_R_find,x_R_jimmy,x_R_marcus,x_L_plus1,x_R_mari,x_Q0_arrive,x_X_accuse,x_F0_funeral,x_X_final,x_N1_sleep,x_N2_sleep ext</pre></div>
     </div>
     <h3>Every scene, choice, condition and effect</h3>
     
@@ -1286,12 +1281,6 @@
         <a class="to" href="#s-R_mari">&rarr; R_mari</a>
       </li>
       <li>
-        <span class="label">Confront Amir with what you know.</span>
-        <span class="cond">requires: var cold = amir_cold &amp;&amp; (amir_cold_at - d.actions) &lt; 2; counting clues &gt;= config.confrontClues &amp;&amp; !a2_done &amp;&amp; !amir_locked &amp;&amp; !cold &amp;&amp; d.actions &gt;= 1;</span>
-        <span class="fx">set a2_done; spend 1 action</span>
-        <a class="to" href="#s-A2_start">&rarr; A2_start</a>
-      </li>
-      <li>
         <span class="label">Call Doyle and report Rebecca's death.</span>
         <span class="cond">requires: investigating_alone; NOT reported</span>
         <span class="fx">set reported, late_report</span>
@@ -1316,7 +1305,7 @@
       <span class="tag">router</span>
       <span class="place"></span>
     </header>
-    <p class="meta">reached from: <a href="#s-L_josh_calm">L_josh_calm</a>, <a href="#s-L_josh_neutral">L_josh_neutral</a>, <a href="#s-L_josh_hostile">L_josh_hostile</a>, <a href="#s-L_find_shelter">L_find_shelter</a>, <a href="#s-L_marcus">L_marcus</a>, <a href="#s-L_richard_calm">L_richard_calm</a>, <a href="#s-L_richard_neutral">L_richard_neutral</a>, <a href="#s-L_richard_hostile">L_richard_hostile</a>, <a href="#s-J_leave">J_leave</a>, <a href="#s-L_plus1_tape_close">L_plus1_tape_close</a>, <a href="#s-L_plus1_tape_loose">L_plus1_tape_loose</a>, <a href="#s-L_plus1_neutral">L_plus1_neutral</a>, <a href="#s-L_plus1_hostile">L_plus1_hostile</a>, <a href="#s-L_mari_calm">L_mari_calm</a>, <a href="#s-L_mari_neutral">L_mari_neutral</a>, <a href="#s-L_mari_hostile">L_mari_hostile</a>, <a href="#s-JM_calm">JM_calm</a>, <a href="#s-JM_neutral">JM_neutral</a>, <a href="#s-JM_flee">JM_flee</a>, <a href="#s-F_win">F_win</a>, <a href="#s-A1_cold">A1_cold</a>, <a href="#s-A1_done">A1_done</a>, <a href="#s-A2_calm_short">A2_calm_short</a>, <a href="#s-A2_hostile">A2_hostile</a>, <a href="#s-A2_bluff_fail">A2_bluff_fail</a>, <a href="#s-X_accuse">X_accuse</a></p>
+    <p class="meta">reached from: <a href="#s-L_josh_calm">L_josh_calm</a>, <a href="#s-L_josh_neutral">L_josh_neutral</a>, <a href="#s-L_josh_hostile">L_josh_hostile</a>, <a href="#s-L_find_shelter">L_find_shelter</a>, <a href="#s-L_marcus">L_marcus</a>, <a href="#s-L_richard_calm">L_richard_calm</a>, <a href="#s-L_richard_neutral">L_richard_neutral</a>, <a href="#s-L_richard_hostile">L_richard_hostile</a>, <a href="#s-J_leave">J_leave</a>, <a href="#s-L_plus1_tape_close">L_plus1_tape_close</a>, <a href="#s-L_plus1_tape_loose">L_plus1_tape_loose</a>, <a href="#s-L_plus1_neutral">L_plus1_neutral</a>, <a href="#s-L_plus1_hostile">L_plus1_hostile</a>, <a href="#s-L_mari_calm">L_mari_calm</a>, <a href="#s-L_mari_neutral">L_mari_neutral</a>, <a href="#s-L_mari_hostile">L_mari_hostile</a>, <a href="#s-JM_calm">JM_calm</a>, <a href="#s-JM_neutral">JM_neutral</a>, <a href="#s-JM_flee">JM_flee</a>, <a href="#s-F_win">F_win</a>, <a href="#s-A1_cold">A1_cold</a>, <a href="#s-A1_done">A1_done</a>, <a href="#s-X_accuse">X_accuse</a></p>
     
     
     
@@ -2175,9 +2164,9 @@
       <div class="zoom"><button data-z="-">-</button><button data-z="fit">Fit</button><button data-z="1">100%</button><button data-z="+">+</button></div>
       <div class="diagram"><pre class="mermaid">flowchart TD
   L_josh["<b>L_josh</b><br/>St. Anne's Memorial, ER<br/>St. Anne's smells like floor cleaner and burned coffee. R..."]
-  L_josh_calm("<b>L_josh_calm</b><br/>St. Anne's Memorial, ER<br/>His face crumples before he can stop it. He pulls you int...")
-  L_josh_neutral("<b>L_josh_neutral</b><br/>St. Anne's Memorial, ER<br/>Josh folds his arms. 'Close to who? She was close to ever...")
-  L_josh_hostile("<b>L_josh_hostile</b><br/>St. Anne's Memorial, ER<br/>Josh looks at the badge, then at you. His jaw sets.")
+  L_josh_calm("<b>L_josh_calm</b><br/>St. Anne's Memorial, ER<br/>'Josh. Rebecca is dead. Someone killed her on Sunday night.'")
+  L_josh_neutral("<b>L_josh_neutral</b><br/>St. Anne's Memorial, ER<br/>You tell him first, because he has to hear it. 'Rebecca i...")
+  L_josh_hostile("<b>L_josh_hostile</b><br/>St. Anne's Memorial, ER<br/>'Rebecca is dead, Josh. Someone killed her on Sunday nigh...")
   L_find_shelter("<b>L_find_shelter</b><br/>Your kitchen table<br/>You spend the morning on the phone, working the numbers t...")
   L_marcus("<b>L_marcus</b><br/>A booth at a diner on Halsted<br/>Marcus is already in the back booth at six in the morning...")
   L_richard["<b>L_richard</b><br/>Richard's apartment, across the court...<br/>For two years the man across the courtyard has watched yo..."]
@@ -2229,7 +2218,7 @@
   J_menu -->|"Open the photo album with her. [if NOT j1]"| J_route
   J_menu -->|"Turn the page. [if j1; NOT j4]"| J_route
   J_menu -->|"Tell her gently that Rebecca is gone. [if NOT j_truth]"| J_truth
-  J_menu -->|"Press her. 'Mom, think. Who came to see Reb... [if NOT j_press]"| J_press
+  J_menu -->|"Press her. 'Janice, think. Who came to see ... [if NOT j_press]"| J_press
   J_menu -->|"Say goodbye and leave."| J_leave
   J_leave -->|"Continue"| x_H_loop
   J_route -->|"route if [if NOT j1]"| J_f1
@@ -2300,7 +2289,7 @@
         <a class="to" href="#s-L_josh_hostile">&rarr; L_josh_hostile</a>
       </li></ol>
   </article>
-  <article class="card story" id="s-L_josh_calm" data-search="l_josh_calm st. anne's memorial, er his face crumples before he can stop it. he pulls you into an empty supply ...">
+  <article class="card story" id="s-L_josh_calm" data-search="l_josh_calm st. anne's memorial, er &quot;josh. rebecca is dead. someone killed her on sunday night.&quot;">
     <header>
       <h4>L_josh_calm</h4>
       <span class="tag">story</span>
@@ -2310,7 +2299,7 @@
     
     <p class="meta">on stage: josh</p>
     <p class="meta">on entering: <span class="fx">set knows_jimmy, knows_shelter; CLUE C_JOSH_CALL; meet jimmy; journal x3</span></p>
-    <details><summary>scene text</summary><p>His face crumples before he can stop it. He pulls you into an empty supply room and shuts the door.</p><p>&quot;I wrote her up last month. For staying late with a patient. I told her a hundred times, you get close, it ends badly.&quot; He presses the heels of his hands to his eyes. &quot;I wrote her up and now I'm the one who's going to have to sign her file.&quot;</p><p>He tells you about Jimmy, the patient she wouldn't stop fighting for. &quot;Strapped to a bed for months. Rebecca sat with him anyway. When he calmed down she vouched for him. I signed the early discharge because she said he was ready. He left Saturday.&quot;</p><p>&quot;Hope Street shelter, on Washington Street. I didn't tell you that.&quot;</p><p>He hesitates. &quot;And Friday. She took a call on the ward. Went white as a sheet. Left for ten minutes. Came back and finished her shift without a word, and I didn't ask. I should have asked.&quot;</p><p>&quot;I worked nights Sunday,&quot; he adds, almost to himself. &quot;Ask anyone. The sheet's on the board.&quot;</p></details>
+    <details><summary>scene text</summary><p><span class="cond">only if NOT told_josh</span> &quot;Josh. Rebecca is dead. Someone killed her on Sunday night.&quot;</p><p>His face crumples before he can stop it. He pulls you into an empty supply room and shuts the door.</p><p>&quot;I wrote her up last month. For staying late with a patient. I told her a hundred times, you get close, it ends badly.&quot; He presses the heels of his hands to his eyes. &quot;I wrote her up and now I'm the one who's going to have to sign her file.&quot;</p><p>He tells you about Jimmy, the patient she wouldn't stop fighting for. &quot;Strapped to a bed for months. Rebecca sat with him anyway. When he calmed down she vouched for him. I signed the early discharge because she said he was ready. He left Saturday.&quot;</p><p>&quot;Hope Street shelter, on Washington Street. I didn't tell you that.&quot;</p><p>He hesitates. &quot;And Friday. She took a call on the ward. Went white as a sheet. Left for ten minutes. Came back and finished her shift without a word, and I didn't ask. I should have asked.&quot;</p><p>&quot;I worked nights Sunday,&quot; he adds, almost to himself. &quot;Ask anyone. The sheet's on the board.&quot;</p></details>
     
     <ol class="outs">
       <li>
@@ -2320,7 +2309,7 @@
         <a class="to" href="#s-H_loop">&rarr; H_loop</a>
       </li></ol>
   </article>
-  <article class="card story" id="s-L_josh_neutral" data-search="l_josh_neutral st. anne's memorial, er josh folds his arms. &quot;close to who? she was close to everybody, that was he...">
+  <article class="card story" id="s-L_josh_neutral" data-search="l_josh_neutral st. anne's memorial, er you tell him first, because he has to hear it. &quot;rebecca is dead, josh. some...">
     <header>
       <h4>L_josh_neutral</h4>
       <span class="tag">story</span>
@@ -2330,7 +2319,7 @@
     
     <p class="meta">on stage: josh</p>
     <p class="meta">on entering: <span class="fx">set knows_jimmy, knows_shelter; meet jimmy; journal x1</span></p>
-    <details><summary>scene text</summary><p>Josh folds his arms. &quot;Close to who? She was close to everybody, that was her problem.&quot;</p><p>You wait. After a while he exhales. &quot;Jimmy. A patient. Long stay, rough history. She went to bat for him. I signed the discharge Saturday against my better judgment.&quot;</p><p>&quot;He's at the Hope Street shelter on Washington Street. Don't tell anybody you heard that from me.&quot; He turns away. &quot;I need to get back to the floor.&quot;</p></details>
+    <details><summary>scene text</summary><p><span class="cond">only if NOT told_josh</span> You tell him first, because he has to hear it. &quot;Rebecca is dead, Josh. Someone killed her on Sunday night. I need to know who she was close to.&quot;</p><p><span class="cond">only if NOT told_josh</span> The color leaves his face. For a moment he says nothing at all.</p><p>Josh folds his arms. &quot;Close to who? She was close to everybody, that was her problem.&quot;</p><p>You wait. After a while he exhales. &quot;Jimmy. A patient. Long stay, rough history. She went to bat for him. I signed the discharge Saturday against my better judgment.&quot;</p><p>&quot;He's at the Hope Street shelter on Washington Street. Don't tell anybody you heard that from me.&quot; He turns away. &quot;I need to get back to the floor.&quot;</p></details>
     
     <ol class="outs">
       <li>
@@ -2340,7 +2329,7 @@
         <a class="to" href="#s-H_loop">&rarr; H_loop</a>
       </li></ol>
   </article>
-  <article class="card story" id="s-L_josh_hostile" data-search="l_josh_hostile st. anne's memorial, er josh looks at the badge, then at you. his jaw sets.">
+  <article class="card story" id="s-L_josh_hostile" data-search="l_josh_hostile st. anne's memorial, er &quot;rebecca is dead, josh. someone killed her on sunday night. you will answer...">
     <header>
       <h4>L_josh_hostile</h4>
       <span class="tag">story</span>
@@ -2350,7 +2339,7 @@
     
     <p class="meta">on stage: josh</p>
     <p class="meta">on entering: <span class="fx">set knows_jimmy; meet jimmy; journal x1</span></p>
-    <details><summary>scene text</summary><p>Josh looks at the badge, then at you. His jaw sets.</p><p>&quot;Official channels,&quot; he says. &quot;Administration. Not in my corridor.&quot;</p><p>You press. He gives you one thing, to be rid of you: &quot;Jimmy. A patient she was too close to. That's all you get. Find him yourself.&quot;</p></details>
+    <details><summary>scene text</summary><p><span class="cond">only if NOT told_josh</span> &quot;Rebecca is dead, Josh. Someone killed her on Sunday night. You will answer my questions.&quot;</p><p>Josh looks at the badge, then at you. His jaw sets.</p><p>&quot;Official channels,&quot; he says. &quot;Administration. Not in my corridor.&quot;</p><p>You press. He gives you one thing, to be rid of you: &quot;Jimmy. A patient she was too close to. That's all you get. Find him yourself.&quot;</p></details>
     
     <ol class="outs">
       <li>
@@ -2534,7 +2523,7 @@
     
     <p class="meta">on stage: janice</p>
     <p class="meta">on entering: <span class="fx">meet janice</span></p>
-    <details><summary>scene text</summary><p>Janice's brownstone is warm and silent and smells of lavender and old paper. Photographs cover every flat surface. Her husband, young and grinning. Two small children on a beach. A wedding, yours.</p><p>She looks up from the sofa with a smile that doesn't quite land. &quot;Oh. Hello, dear. Is it Sunday dinner?&quot;</p></details>
+    <details><summary>scene text</summary><p>Janice's brownstone is warm and silent and smells of lavender and old paper. Photographs cover every flat surface. Her husband, young and grinning. Two small children on a beach. A wedding, yours.</p><p>Janice sits on the sofa with a photo album in her lap, turning the cover over and over without opening it.</p><p>She looks up with a smile that doesn't quite land. &quot;Oh. Hello, dear. Is it Sunday dinner?&quot;</p></details>
     
     <ol class="outs">
       <li>
@@ -2576,7 +2565,7 @@
         <a class="to" href="#s-J_truth">&rarr; J_truth</a>
       </li>
       <li>
-        <span class="label">Press her. &quot;Mom, think. Who came to see Rebecca?&quot;</span>
+        <span class="label">Press her. &quot;Janice, think. Who came to see Rebecca?&quot;</span>
         <span class="cond">requires: NOT j_press</span>
         <span class="fx">janice trust -2</span>
         <a class="to" href="#s-J_press">&rarr; J_press</a>
@@ -3553,7 +3542,7 @@
     
     <p class="meta">on stage: amir</p>
     <p class="meta">on entering: <span class="fx">CLUE C_AMIR_SLIP; amir trust -1; journal x1</span></p>
-    <details><summary>scene text</summary><p>You keep your voice level. &quot;Who told you she was on the floor?&quot;</p><p>Amir blinks. For half a second there is nothing on his face at all. Then it fills with grief, hard and quick.</p><p><span class="cond">only if reported</span> &quot;Doyle. Somebody from the police. I don't remember who said what, I was in the truck when they called.&quot;</p><p><span class="cond">only if NOT reported</span> &quot;I don't know. I assumed. Where else would she be, in the kitchen? Beth, I'm a mess, don't do this.&quot;</p><p><span class="cond">only if NOT daytime</span> He gets up, steps back, and lets the door swing open. It could be grief. It could be anything.</p><p><span class="cond">only if daytime</span> He gets up and throws the rag onto the seat of the cab. It could be grief. It could be anything.</p></details>
+    <details><summary>scene text</summary><p>You keep your voice level. &quot;Who told you she was on the floor?&quot;</p><p>Amir blinks. For half a second there is nothing on his face at all. Then it fills with grief, hard and quick.</p><p><span class="cond">only if reported</span> &quot;Nobody. Doyle called and wouldn't say what happened, so I've been picturing the worst all day. Where else would she be, in the kitchen? Beth, I'm a mess, don't do this.&quot;</p><p><span class="cond">only if NOT reported</span> &quot;I don't know. I assumed. Where else would she be, in the kitchen? Beth, I'm a mess, don't do this.&quot;</p><p><span class="cond">only if NOT daytime</span> He gets up, steps back, and lets the door swing open. It could be grief. It could be anything.</p><p><span class="cond">only if daytime</span> He gets up and throws the rag onto the seat of the cab. It could be grief. It could be anything.</p></details>
     
     <ol class="outs">
       <li>
@@ -3649,7 +3638,7 @@
     
     <p class="meta">on stage: amir</p>
     <p class="meta">on entering: <span class="fx">set amir_pub; journal x1</span></p>
-    <details><summary>scene text</summary><p>&quot;Plus 1. All night. Ask anyone. Walt, Tony, Kev.&quot; He spreads his hands. &quot;I got in off a run Sunday afternoon, I had a few, I went back to my place around midnight and fell asleep on the couch. I didn't even know until you came.&quot;</p><p>He says it too quickly and too neatly, and the last part has the shape of a line you rehearse in a mirror.</p></details>
+    <details><summary>scene text</summary><p>&quot;Plus 1. All night. Ask anyone. Walt, Tony, Kev.&quot; He spreads his hands. &quot;I got in off a run Sunday afternoon, I had a few, I went back to my place around midnight and fell asleep on the couch. I didn't know she was dead until you came.&quot;</p><p>He says it too quickly and too neatly, and the last part has the shape of a line you rehearse in a mirror.</p></details>
     
     <ol class="outs">
       <li>
@@ -3697,7 +3686,7 @@
     
     <p class="meta">on stage: amir</p>
     <p class="meta">on entering: <span class="fx">journal x1</span></p>
-    <details><summary>scene text</summary><p>&quot;Who did it?&quot; He answers before you finish asking. &quot;That old guy across the courtyard. The one who stared. Everybody knew he hated you two. Or that patient she looked after. Jimmy. A crazy guy with a record and no one to watch him.&quot;</p><p>He leans forward. &quot;Look at them first, Beth. Please. I'll help you however I can.&quot;</p><p>You notice that you didn't mention either of them.</p></details>
+    <details><summary>scene text</summary><p>&quot;Who did it?&quot; He answers before you finish asking. &quot;That old guy across the courtyard. The one who stared. Everybody knew he hated you two. Or that patient she looked after. Jimmy. A crazy guy with a record and no one to watch him.&quot;</p><p>He leans forward. &quot;Look at them first, Beth. Please. I'll help you however I can.&quot;</p><p>You notice that you didn't mention either of them.</p><p>&quot;How do you know about them?&quot; you ask.</p><p>&quot;Bec told me.&quot; He shrugs, and the grief is back in his voice. &quot;She called me every week. The neighbor who watched the windows. The patient who wouldn't stop writing to her. She'd say it was nothing and then go quiet. I listened. That's what I do.&quot;</p></details>
     
     <ol class="outs">
       <li>
@@ -3798,18 +3787,18 @@
   A2_start -->|"Bluff. Tell him you have proof you don't have."| A2_bluff_route
   A2_calm_route -->|"route if [if clue C_SYRINGE && counting clues = ...]"| E_confession
   A2_calm_route -->|"otherwise"| A2_calm_short
-  x_H_loop[/"to H_loop<br/>Phase 4"/]
-  A2_calm_short -->|"Continue"| x_H_loop
-  A2_hostile -->|"Continue"| x_H_loop
+  A2_calm_short -->|"Continue"| X_amir
+  A2_hostile -->|"Continue"| X_amir
   A2_bluff_route -->|"route if [if a1_t3; clue C_AMIR_SLIP]"| E_confession
   A2_bluff_route -->|"otherwise"| A2_bluff_fail
-  A2_bluff_fail -->|"Continue"| x_H_loop
+  A2_bluff_fail -->|"Continue"| X_amir
   E_confession -->|"Continue"| EP_clinic_news
-  X_accuse -->|"Amir, her brother."| X_amir
+  X_accuse -->|"Amir, her brother."| A2_start
   X_accuse -->|"Richard, the neighbor."| E_acc_richard
   X_accuse -->|"Jimmy, her former patient."| E_acc_jimmy
   X_accuse -->|"Josh, her manager."| E_acc_josh
   X_accuse -->|"Janice, her mother."| E_acc_janice
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
   X_accuse -->|"Not yet. Keep looking."| x_H_loop
   X_final -->|"Make an accusation."| X_accuse
   X_final -->|"Bury her. Plan the funeral."| F0_funeral
@@ -3845,7 +3834,7 @@
       <span class="tag">decision</span>
       <span class="place">Amir's apartment, above a laundromat</span>
     </header>
-    <p class="meta">reached from: <a href="#s-H_hub">H_hub</a></p>
+    <p class="meta">reached from: <a href="#s-X_accuse">X_accuse</a></p>
     
     <p class="meta">on stage: amir</p>
     <p class="meta">on entering: <span class="fx">if (daytime): clock to 19:00</span></p>
@@ -3907,14 +3896,14 @@
     
     <p class="meta">on stage: amir</p>
     <p class="meta">on entering: <span class="fx">set amir_locked; journal x1</span></p>
-    <details><summary>scene text</summary><p>You lay out what you have, one piece at a time, in a voice that never rises. Amir listens to all of it with his hands hanging at his sides.</p><p>When you finish he is quiet for a long time. Then he says, very gently, &quot;Beth. You've lost your wife. You aren't thinking straight.&quot;</p><p>He opens the door. It is the kindest, most reasonable thing anyone has said to you all week. You realize, standing on the dryer-warm landing, that every piece you laid down could be explained, and that he has just explained it.</p><p>He knows you are close now. He won't let you in again.</p></details>
+    <details><summary>scene text</summary><p>You lay out what you have, one piece at a time, in a voice that never rises. Amir listens to all of it with his hands hanging at his sides.</p><p>When you finish he is quiet for a long time. Then he says, very gently, &quot;Beth. You've lost your wife. You aren't thinking straight.&quot;</p><p>He opens the door. It is the kindest, most reasonable thing anyone has said to you all week. You realize, standing on the dryer-warm landing, that every piece you laid down could be explained, and that he has just explained it.</p><p>You leave with nothing he hasn't already explained away. The only door left is Doyle's.</p></details>
     
     <ol class="outs">
       <li>
         <span class="label">Continue</span>
         
         
-        <a class="to" href="#s-H_loop">&rarr; H_loop</a>
+        <a class="to" href="#s-X_amir">&rarr; X_amir</a>
       </li></ol>
   </article>
   <article class="card story" id="s-A2_hostile" data-search="a2_hostile amir's apartment, above a laundromat &quot;i know what you did,&quot; you say, and watch his face do something terrible. t...">
@@ -3934,7 +3923,7 @@
         <span class="label">Continue</span>
         
         
-        <a class="to" href="#s-H_loop">&rarr; H_loop</a>
+        <a class="to" href="#s-X_amir">&rarr; X_amir</a>
       </li></ol>
   </article>
   <article class="card route" id="s-A2_bluff_route" data-search="a2_bluff_route  router">
@@ -3980,7 +3969,7 @@
         <span class="label">Continue</span>
         
         
-        <a class="to" href="#s-H_loop">&rarr; H_loop</a>
+        <a class="to" href="#s-X_amir">&rarr; X_amir</a>
       </li></ol>
   </article>
   <article class="card story" id="s-E_confession" data-search="e_confession amir's apartment, above a laundromat you put the black case on the kitchen table without a word and tell him abo...">
@@ -4020,7 +4009,7 @@
         <span class="label">Amir, her brother.</span>
         
         <span class="fx">set accused</span>
-        <a class="to" href="#s-X_amir">&rarr; X_amir</a>
+        <a class="to" href="#s-A2_start">&rarr; A2_start</a>
       </li>
       <li>
         <span class="label">Richard, the neighbor.</span>
@@ -4085,7 +4074,7 @@
       <span class="tag">story</span>
       <span class="place">Area headquarters</span>
     </header>
-    <p class="meta">reached from: <a href="#s-X_accuse">X_accuse</a></p>
+    <p class="meta">reached from: <a href="#s-A2_calm_short">A2_calm_short</a>, <a href="#s-A2_hostile">A2_hostile</a>, <a href="#s-A2_bluff_fail">A2_bluff_fail</a></p>
     
     <p class="meta">on stage: doyle</p>
     
@@ -4451,7 +4440,7 @@
     
     
     
-    <details><summary>scene text</summary><p>The apartment is stripped. The bed is bare. The duffel is gone. The closet door hangs open on empty wire hangers.</p><p>The photograph by the door is still there: Amir, Rebecca and Janice at the lake, squinting into the sun. He took everything else and left that.</p><p>A drift of mail lies behind the door where the carrier pushed it through the slot. Most of it is junk. One envelope isn't. Lakeshore Family Cryobank, in a small clean typeface.</p><p>You open it standing in the empty room. A check for $150, made out to Amir. A short printed note: &quot;Thank you for your generous donation. Your gift helps families grow.&quot;</p><p>You read it three times. Lakeshore is the clinic where you and Rebecca spent a year choosing a donor. Amir gave a sample at the same place his sister walked into to build a family.</p><p><span class="cond">only if clue C_JANICE_RENT</span> You think of Janice's voice: easy money, he said.</p><p><span class="cond">only if clue C_MARI</span> You think of Mari in the alley behind Plus 1: the same damn clinic.</p><p><span class="cond">only if clue C_EMAIL_CLINIC</span> You think of the email on the family computer, the paternity check Rebecca never told you about.</p><p>Somehow he found out where she had gone, and somehow he decided the baby was his. He went to your kitchen, and he killed his sister to stop it.</p><p>No note. No message. No clue where he went.</p><p>For the rest of your life you will look at the back of every man's head, hoping to spot the one who murdered your wife.</p></details>
+    <details><summary>scene text</summary><p>The apartment is stripped. The bed is bare. The duffel is gone. The closet door hangs open on empty wire hangers.</p><p>The photograph by the door is still there: Amir, Rebecca and Janice at the lake, squinting into the sun. He took everything else and left that.</p><p>A drift of mail lies behind the door where the carrier pushed it through the slot. Most of it is junk. One envelope isn't. Lakeshore Family Cryobank, in a small clean typeface.</p><p>You open it standing in the empty room. A check for $150, made out to Amir. A short printed note: &quot;Thank you for your generous donation. Your gift helps families grow.&quot;</p><p>You read it three times. Lakeshore is the clinic where you and Rebecca spent a year choosing a donor. Amir gave a sample at the same place his sister walked into to build a family.</p><p><span class="cond">only if clue C_JANICE_RENT</span> You think of Janice's voice: easy money, he said.</p><p><span class="cond">only if clue C_MARI</span> You think of Mari in the alley behind Plus 1: the same damn clinic.</p><p><span class="cond">only if clue C_EMAIL_CLINIC</span> You think of the email on the family computer, the paternity check Rebecca never told you about.</p><p><span class="cond">only if clue C_AMIR_SLIP</span> You remember how he knew where she was lying before you told him.</p><p><span class="cond">only if a1_t3</span> You remember how his hands shook when you asked about the baby.</p><p><span class="cond">only if var n = counting clues; n &gt;= min &amp;&amp; n &lt;= max;</span> It all comes together, finally. Somehow he found out where she had gone, and somehow he decided the baby was his. He went to your kitchen, and he killed his sister to stop it.</p><p><span class="cond">only if var n = counting clues; n &gt;= min &amp;&amp; n &lt;= max;</span> You can only half put it together. Maybe he found out where she had gone, and maybe he decided the baby was his. If he did, it would explain the kitchen, the lies and the way he ran. You cannot prove any of it.</p><p><span class="cond">only if var n = counting clues; n &gt;= min &amp;&amp; n &lt;= max;</span> You do not have enough to say what happened. You have a brother who gave a sample at his sister's clinic, a man who vanished the moment the funeral came, and a feeling in your stomach that will not go away. Nothing you could take to Doyle.</p><p>No note. No message. No clue where he went.</p><p><span class="cond">only if var n = counting clues; n &gt;= min &amp;&amp; n &lt;= max;</span> For the rest of your life you will look at the back of every man's head, hoping to spot the one who murdered your wife.</p><p><span class="cond">only if var n = counting clues; n &gt;= min &amp;&amp; n &lt;= max;</span> For the rest of your life you will look at the back of every man's head, hoping to spot him, and hoping you were wrong.</p></details>
     
     <ol class="outs">
       <li>

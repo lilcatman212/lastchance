@@ -34,18 +34,18 @@ flowchart TD
   A2_start -->|"Bluff. Tell him you have proof you don't have."| A2_bluff_route
   A2_calm_route -->|"route if [if clue C_SYRINGE && counting clues = ...]"| E_confession
   A2_calm_route -->|"otherwise"| A2_calm_short
-  x_H_loop[/"to H_loop<br/>Phase 4"/]
-  A2_calm_short -->|"Continue"| x_H_loop
-  A2_hostile -->|"Continue"| x_H_loop
+  A2_calm_short -->|"Continue"| X_amir
+  A2_hostile -->|"Continue"| X_amir
   A2_bluff_route -->|"route if [if a1_t3; clue C_AMIR_SLIP]"| E_confession
   A2_bluff_route -->|"otherwise"| A2_bluff_fail
-  A2_bluff_fail -->|"Continue"| x_H_loop
+  A2_bluff_fail -->|"Continue"| X_amir
   E_confession -->|"Continue"| EP_clinic_news
-  X_accuse -->|"Amir, her brother."| X_amir
+  X_accuse -->|"Amir, her brother."| A2_start
   X_accuse -->|"Richard, the neighbor."| E_acc_richard
   X_accuse -->|"Jimmy, her former patient."| E_acc_jimmy
   X_accuse -->|"Josh, her manager."| E_acc_josh
   X_accuse -->|"Janice, her mother."| E_acc_janice
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
   X_accuse -->|"Not yet. Keep looking."| x_H_loop
   X_final -->|"Make an accusation."| X_accuse
   X_final -->|"Bury her. Plan the funeral."| F0_funeral

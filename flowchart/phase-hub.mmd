@@ -27,8 +27,6 @@ flowchart TD
   H_hub -->|"Visit Plus 1, Amir's bar. [if (amir_pub clue C_SULLY_AMIR) && !le...]"| x_L_plus1
   x_R_mari[/"to R_mari<br/>Phase 4b"/]
   H_hub -->|"Find Mari at the diner across from Plus 1. [if knows_mari && !lead_mari && d.actio...]"| x_R_mari
-  x_A2_start[/"to A2_start<br/>Phase 8"/]
-  H_hub -->|"Confront Amir with what you know. [if var cold = amir_cold && (amir_cold_...]"| x_A2_start
   x_Q0_arrive[/"to Q0_arrive<br/>Phase 2"/]
   H_hub -->|"Call Doyle and report Rebecca's death. [if investigating_alone; NOT reported]"| x_Q0_arrive
   x_X_accuse[/"to X_accuse<br/>Phase 8"/]
@@ -50,4 +48,4 @@ flowchart TD
   classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
   classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
   class H_loop route
-  class x_L_josh,x_L_richard,x_A1_arrive,x_R_janice,x_R_find,x_R_jimmy,x_R_marcus,x_L_plus1,x_R_mari,x_A2_start,x_Q0_arrive,x_X_accuse,x_F0_funeral,x_X_final,x_N1_sleep,x_N2_sleep ext
+  class x_L_josh,x_L_richard,x_A1_arrive,x_R_janice,x_R_find,x_R_jimmy,x_R_marcus,x_L_plus1,x_R_mari,x_Q0_arrive,x_X_accuse,x_F0_funeral,x_X_final,x_N1_sleep,x_N2_sleep ext

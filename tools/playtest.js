@@ -59,10 +59,10 @@ const gather = ['black case', 'BlackBerry', 'Visit Josh', 'not here as a cop', '
   ...morning, 'Visit Amir', 'Tell him Rebecca', 'Catch it', 'Ask how he felt', 'Leave'];
 
 const scenarios = [
-  ['justice', [...intro, ...gather, 'Make an accusation', 'Amir'], 'END_justice'],
-  ['confession', [...intro, ...gather, 'Confront Amir', 'Lay it out calmly'], 'END_confession'],
-  ['bluff works', [...intro, ...gather, 'Confront Amir', 'Bluff'], 'END_confession'],
-  ['accuse with too little', [...intro, 'Make an accusation', 'Amir'], 'E_walks'],
+  ['justice', [...intro, ...gather, 'Make an accusation', 'Amir', 'Hit him with everything'], 'END_justice'],
+  ['confession', [...intro, ...gather, 'Make an accusation', 'Amir', 'Lay it out calmly'], 'END_confession'],
+  ['bluff works', [...intro, ...gather, 'Make an accusation', 'Amir', 'Bluff'], 'END_confession'],
+  ['accuse with too little', [...intro, 'Make an accusation', 'Amir', 'Hit him with everything'], 'E_walks'],
   ['accuse Richard', [...intro, 'Make an accusation', 'Richard'], 'E_acc_richard'],
   ['accuse Jimmy', [...intro, 'Make an accusation', 'Jimmy'], 'E_acc_jimmy'],
   ['accuse Josh', [...intro, 'Make an accusation', 'Josh'], 'E_acc_josh'],

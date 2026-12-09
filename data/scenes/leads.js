@@ -207,7 +207,8 @@
     onEnter: { meet: ['janice'] },
     text: [
       'Janice\'s brownstone is warm and silent and smells of lavender and old paper. Photographs cover every flat surface. Her husband, young and grinning. Two small children on a beach. A wedding, yours.',
-      'She looks up from the sofa with a smile that doesn\'t quite land. "Oh. Hello, dear. Is it Sunday dinner?"'
+      'Janice sits on the sofa with a photo album in her lap, turning the cover over and over without opening it.',
+      'She looks up with a smile that doesn\'t quite land. "Oh. Hello, dear. Is it Sunday dinner?"'
     ],
     choices: [
       { label: 'Sit beside her.', next: 'J_menu' }
@@ -224,7 +225,7 @@
       { label: 'Open the photo album with her.', requires: { notFlags: ['j1'] }, next: 'J_route' },
       { label: 'Turn the page.', requires: { flags: ['j1'], notFlags: ['j4'] }, next: 'J_route' },
       { label: 'Tell her gently that Rebecca is gone.', requires: { notFlags: ['j_truth'] }, effects: { trust: { janice: -1 } }, next: 'J_truth' },
-      { label: 'Press her. "Mom, think. Who came to see Rebecca?"', requires: { notFlags: ['j_press'] }, effects: { trust: { janice: -2 } }, next: 'J_press' },
+      { label: 'Press her. "Janice, think. Who came to see Rebecca?"', requires: { notFlags: ['j_press'] }, effects: { trust: { janice: -2 } }, next: 'J_press' },
       { label: 'Say goodbye and leave.', next: 'J_leave' }
     ]
   };

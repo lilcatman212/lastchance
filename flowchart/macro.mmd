@@ -26,7 +26,7 @@ flowchart TD
   LATE["Late report<br/>suspicion +1 at night, +3 by day"]
   JM["Jimmy at the shelter<br/>calm / neutral / hostile / fight or flee"]
   FIGHT(["ENDING: Killed at the shelter"])
-  CONF["Confront Amir (needs clues)<br/>calm / hostile / bluff<br/>evening at his apartment"]
+  CONF["Accuse Amir: confront him first<br/>calm / hostile / bluff<br/>evening at his apartment"]
   ACC{"Accuse a suspect"}
   AMIR{"Accuse Amir:<br/>4+ counting clues incl. syringe?"}
   JUST(["ENDING: Justice served<br/>+ clinic epilogue"])
@@ -57,14 +57,12 @@ flowchart TD
   D1MON --> JM
   TUE --> JM
   JM -->|"lose the fight"| FIGHT
-  D1MON -->|"enough clues"| CONF
-  TUE -->|"enough clues"| CONF
   CONF -->|"strong evidence, or successful bluff"| CONFESS
-  CONF -->|"fails: locked out"| TUE
+  CONF -->|"fails: take it to Doyle"| AMIR
   D1MON --> ACC
   TUE --> ACC
   N1 --> ACC
-  ACC -->|"Amir"| AMIR
+  ACC -->|"Amir"| CONF
   AMIR -->|"yes"| JUST
   AMIR -->|"no"| WALK
   ACC -->|"Richard / Jimmy / Josh / Janice"| WRONG

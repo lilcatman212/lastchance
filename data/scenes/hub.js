@@ -60,16 +60,6 @@
         next: 'R_mari'
       },
 
-      {
-        label: 'Confront Amir with what you know.',
-        requires: function (d) {
-          var cold = d.flags.amir_cold && (d.flags.amir_cold_at - d.actions) < 2;
-          return Conditions.countingClues(d) >= G.config.confrontClues && !d.flags.a2_done && !d.flags.amir_locked && !cold && d.actions >= 1;
-        },
-        effects: { spend: 1, set: { a2_done: true } },
-        next: 'A2_start'
-      },
-
       { label: 'Call Doyle and report Rebecca\'s death.', requires: { flags: ['investigating_alone'], notFlags: ['reported'] }, effects: { set: { reported: true, late_report: true } }, next: 'Q0_arrive' },
       { label: 'You know who did it. Make an accusation.', next: 'X_accuse' },
       { label: 'Stop investigating and plan the funeral.', next: 'F0_funeral' }

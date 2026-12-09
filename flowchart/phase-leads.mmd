@@ -1,8 +1,8 @@
 flowchart TD
   L_josh["<b>L_josh</b><br/>St. Anne's Memorial, ER<br/>St. Anne's smells like floor cleaner and burned coffee. R..."]
-  L_josh_calm("<b>L_josh_calm</b><br/>St. Anne's Memorial, ER<br/>His face crumples before he can stop it. He pulls you int...")
-  L_josh_neutral("<b>L_josh_neutral</b><br/>St. Anne's Memorial, ER<br/>Josh folds his arms. 'Close to who? She was close to ever...")
-  L_josh_hostile("<b>L_josh_hostile</b><br/>St. Anne's Memorial, ER<br/>Josh looks at the badge, then at you. His jaw sets.")
+  L_josh_calm("<b>L_josh_calm</b><br/>St. Anne's Memorial, ER<br/>'Josh. Rebecca is dead. Someone killed her on Sunday night.'")
+  L_josh_neutral("<b>L_josh_neutral</b><br/>St. Anne's Memorial, ER<br/>You tell him first, because he has to hear it. 'Rebecca i...")
+  L_josh_hostile("<b>L_josh_hostile</b><br/>St. Anne's Memorial, ER<br/>'Rebecca is dead, Josh. Someone killed her on Sunday nigh...")
   L_find_shelter("<b>L_find_shelter</b><br/>Your kitchen table<br/>You spend the morning on the phone, working the numbers t...")
   L_marcus("<b>L_marcus</b><br/>A booth at a diner on Halsted<br/>Marcus is already in the back booth at six in the morning...")
   L_richard["<b>L_richard</b><br/>Richard's apartment, across the court...<br/>For two years the man across the courtyard has watched yo..."]
@@ -54,7 +54,7 @@ flowchart TD
   J_menu -->|"Open the photo album with her. [if NOT j1]"| J_route
   J_menu -->|"Turn the page. [if j1; NOT j4]"| J_route
   J_menu -->|"Tell her gently that Rebecca is gone. [if NOT j_truth]"| J_truth
-  J_menu -->|"Press her. 'Mom, think. Who came to see Reb... [if NOT j_press]"| J_press
+  J_menu -->|"Press her. 'Janice, think. Who came to see ... [if NOT j_press]"| J_press
   J_menu -->|"Say goodbye and leave."| J_leave
   J_leave -->|"Continue"| x_H_loop
   J_route -->|"route if [if NOT j1]"| J_f1

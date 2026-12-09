@@ -49,9 +49,9 @@
       'You lay out what you have, one piece at a time, in a voice that never rises. Amir listens to all of it with his hands hanging at his sides.',
       'When you finish he is quiet for a long time. Then he says, very gently, "Beth. You\'ve lost your wife. You aren\'t thinking straight."',
       'He opens the door. It is the kindest, most reasonable thing anyone has said to you all week. You realize, standing on the dryer-warm landing, that every piece you laid down could be explained, and that he has just explained it.',
-      'He knows you are close now. He won\'t let you in again.'
+      'You leave with nothing he hasn\'t already explained away. The only door left is Doyle\'s.'
     ],
-    next: 'H_loop'
+    next: 'X_amir'
   };
 
   S.A2_hostile = {
@@ -66,7 +66,7 @@
       'You say more. You say too much. By the time you stop, he has opened the door and is standing beside it like a man holding something heavy.',
       'He closes it behind you and the lock turns twice.'
     ],
-    next: 'H_loop'
+    next: 'X_amir'
   };
 
   S.A2_bluff_route = {
@@ -88,7 +88,7 @@
       'He knows you are lying, and you both know it. He holds the door for you with terrible politeness.',
       'You have just taught him exactly how little you have.'
     ],
-    next: 'H_loop'
+    next: 'X_amir'
   };
 
   S.E_confession = {
@@ -122,7 +122,7 @@
       'Who killed Rebecca?'
     ],
     choices: [
-      { label: 'Amir, her brother.', effects: { set: { accused: true } }, next: 'X_amir' },
+      { label: 'Amir, her brother.', effects: { set: { accused: true } }, next: 'A2_start' },
       { label: 'Richard, the neighbor.', effects: { set: { accused: true } }, next: 'E_acc_richard' },
       { label: 'Jimmy, her former patient.', effects: { set: { accused: true } }, next: 'E_acc_jimmy' },
       { label: 'Josh, her manager.', effects: { set: { accused: true } }, next: 'E_acc_josh' },

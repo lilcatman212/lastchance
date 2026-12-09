@@ -218,7 +218,7 @@ const macro = `flowchart TD
   LATE["Late report<br/>suspicion +1 at night, +3 by day"]
   JM["Jimmy at the shelter<br/>calm / neutral / hostile / fight or flee"]
   FIGHT(["ENDING: Killed at the shelter"])
-  CONF["Confront Amir (needs clues)<br/>calm / hostile / bluff<br/>evening at his apartment"]
+  CONF["Accuse Amir: confront him first<br/>calm / hostile / bluff<br/>evening at his apartment"]
   ACC{"Accuse a suspect"}
   AMIR{"Accuse Amir:<br/>4+ counting clues incl. syringe?"}
   JUST(["ENDING: Justice served<br/>+ clinic epilogue"])
@@ -249,14 +249,12 @@ const macro = `flowchart TD
   D1MON --> JM
   TUE --> JM
   JM -->|"lose the fight"| FIGHT
-  D1MON -->|"enough clues"| CONF
-  TUE -->|"enough clues"| CONF
   CONF -->|"strong evidence, or successful bluff"| CONFESS
-  CONF -->|"fails: locked out"| TUE
+  CONF -->|"fails: take it to Doyle"| AMIR
   D1MON --> ACC
   TUE --> ACC
   N1 --> ACC
-  ACC -->|"Amir"| AMIR
+  ACC -->|"Amir"| CONF
   AMIR -->|"yes"| JUST
   AMIR -->|"no"| WALK
   ACC -->|"Richard / Jimmy / Josh / Janice"| WRONG
@@ -422,7 +420,6 @@ const html = `<!doctype html>
     <table>
       <tr><td>Starting actions</td><td>${cfg.startActions}</td></tr>
       <tr><td>Counting clues (plus the syringe) to convict Amir</td><td>${cfg.clueThreshold}</td></tr>
-      <tr><td>Counting clues before "Confront Amir" appears</td><td>${cfg.confrontClues}</td></tr>
       <tr><td>Suspicion that makes Beth a suspect at the scene</td><td>${cfg.suspectAt}</td></tr>
       <tr><td>Suspicion after custody that leads to charges</td><td>${cfg.chargeAt}</td></tr>
       <tr><td>Suspicion at trial that leads to a conviction</td><td>${cfg.guiltyAt}</td></tr>
