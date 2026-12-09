@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..');
 const ctx = {};
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/state.js', 'js/conditions.js', 'data/characters.js', 'data/art.js', 'data/roles.js', 'js/stage.js']
+['js/state.js', 'js/conditions.js', 'data/characters.js', 'data/art.js', 'data/roles.js', 'data/choice-lines.js', 'js/stage.js']
   .concat(fs.readdirSync(path.join(root, 'data', 'scenes')).sort().map(f => 'data/scenes/' + f))
   .forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
 const { GAME, Stage } = ctx;
@@ -44,6 +44,26 @@ check('every spoken line maps to a role', () => {
       if (b.type === 'say') assert(ids.has(b.who), id + ' has unknown speaker ' + b.who);
     });
   });
+});
+
+check('every decision option has spoken lines and none are orphaned', () => {
+  const lines = GAME.choiceLines;
+  const keys = new Set();
+  Object.keys(GAME.scenes).forEach(id => (GAME.scenes[id].choices || []).forEach(c => {
+    const key = id + '|' + c.label;
+    keys.add(key);
+    assert(lines[key] && lines[key].length >= 2 && lines[key].length <= 3, 'missing or odd lines for ' + key);
+  }));
+  Object.keys(lines).forEach(k => assert(keys.has(k), 'orphan key ' + k));
+});
+
+check('turns group consecutive lines with the same reader', () => {
+  const beats = [{ type: 'narr' }, { type: 'narr' }, { who: 'beth' }, { who: 'beth' }, { who: 'doyle' }, { who: 'josh' }];
+  const a = { beth: 'p1' };
+  assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 0), 2);
+  assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 2), 4);
+  assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 4), 6);
+  assert.strictEqual(MPRoles.beatOwner(a, beats[4], 'n'), 'game');
 });
 
 check('14 roles over 5 players: 3 each at most, all placed', () => {
@@ -110,7 +130,7 @@ async function until(fn, what) {
 }
 
 async function live() {
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT), ROOMS_DIR: TMP }), stdio: 'ignore' });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT), ROOMS_DIR: TMP, GAME_PAUSE_MS: '150' }), stdio: 'ignore' });
   try {
     await wait(800);
     const a = client(); const b = client(); const c = client();
@@ -130,6 +150,14 @@ async function live() {
       Object.values(counts(a.room.assignments, a.room.players.map(p => p.id))).forEach(n => assert(n <= MPRoles.cap(ROLES.length, 3)));
     });
 
+    // Leave most roles unclaimed so the game plays them.
+    a.send({ type: 'setup', setup: { assignMode: 'pick' } });
+    ROLES.forEach(r => a.send({ type: 'release', role: r.id }));
+    await until(() => Object.keys(a.room.assignments).length === 0, 'cleared');
+    b.send({ type: 'claim', role: 'beth' });
+    c.send({ type: 'claim', role: 'marcus' });
+    await until(() => a.room.assignments.beth === b.you && a.room.assignments.marcus === c.you, 'claims');
+
     b.send({ type: 'ready', ready: true });
     a.send({ type: 'start' });
     await wait(100);
@@ -139,46 +167,57 @@ async function live() {
     a.send({ type: 'start' });
     await until(() => a.room.phase === 'play', 'play');
 
-    const bethOwner = a.room.assignments.beth;
-    const marcusOwner = a.room.assignments.marcus;
+    // Turns: narrator [0,2), Bob as Beth [2,4), Cy as Marcus [4,5), the game [5,7).
     a.send({
       type: 'scene',
       state: { scene: 'S1' },
       scene: {
         id: 'S1', place: 'Test', clock: '', bg: null, prop: null,
-        beats: [{ type: 'narr', text: 'Night.' }, { type: 'say', who: 'beth', text: 'Hello.' }, { type: 'say', who: 'marcus', text: 'Hi.' }],
+        beats: [
+          { type: 'narr', text: 'Night.' }, { type: 'narr', text: 'Rain.' },
+          { type: 'say', who: 'beth', text: 'Hello.' }, { type: 'say', who: 'beth', text: 'Again.' },
+          { type: 'say', who: 'marcus', text: 'Hi.' },
+          { type: 'say', who: 'doyle', text: 'Game line.' }, { type: 'say', who: 'josh', text: 'Another.' }
+        ],
         choices: [{ label: 'One' }, { label: 'Two' }]
       }
     });
     await until(() => b.room.scene && b.room.scene.id === 'S1', 'scene');
     const seq = b.room.scene.seq;
+    const advance = (who, cursor) => who.send({ type: 'advance', seq, cursor });
 
-    const advance = who => who.send({ type: 'advance', seq, cursor: a.room.scene.cursor });
-    advance(b); advance(c);
+    advance(b, 0); advance(c, 0);
     await wait(100);
-    check('live: a non-owner cannot advance the narrator line', () => assert.strictEqual(a.room.scene.cursor, 0));
-    advance(a);
-    await until(() => a.room.scene.cursor === 1, 'cursor 1');
+    check('live: a non-owner cannot advance the narrator turn', () => assert.strictEqual(a.room.scene.cursor, 0));
+    advance(a, 0);
+    await until(() => a.room.scene.cursor === 2, 'narrator turn');
+    check('live: consecutive lines by one reader are a single turn', () => assert.strictEqual(a.room.scene.cursor, 2));
 
-    const byId = { [a.you]: a, [b.you]: b, [c.you]: c };
-    const bethClient = byId[bethOwner];
-    const others = [b, c].filter(x => x !== bethClient);
-    others.forEach(x => x.send({ type: 'advance', seq, cursor: 1 }));
+    advance(c, 2);
     await wait(100);
-    check('live: only the line owner advances their line', () => assert.strictEqual(a.room.scene.cursor, 1));
-    bethClient.send({ type: 'advance', seq, cursor: 1 });
-    await until(() => a.room.scene.cursor === 2, 'cursor 2');
+    check('live: only the owner advances their turn', () => assert.strictEqual(a.room.scene.cursor, 2));
+    advance(b, 2);
+    await until(() => a.room.scene.cursor === 4, 'beth turn');
+    advance(c, 4);
+    await until(() => a.room.scene.cursor === 5, 'marcus turn');
+    await until(() => a.room.scene.cursor === 7, 'game turn');
+    check('live: unclaimed roles are played by the game and move on by themselves', () => assert.strictEqual(a.room.scene.cursor, 7));
 
-    a.send({ type: 'reassign', seq, index: 2, role: 'beth' });
-    await until(() => a.room.scene.beats[2].who === 'beth', 'reassign');
-    byId[bethOwner].send({ type: 'advance', seq, cursor: 2 });
-    await until(() => a.room.scene.cursor === 3, 'cursor 3');
-    check('live: a reassigned line goes to the new owner', () => assert.notStrictEqual(bethOwner, undefined));
-    void marcusOwner;
+    a.send({
+      type: 'scene', state: { scene: 'S2' },
+      scene: { id: 'S2', place: 'Test', clock: '', bg: null, prop: null, beats: [{ type: 'say', who: 'doyle', text: 'Reassign me.' }], choices: [{ label: 'One' }, { label: 'Two' }] }
+    });
+    await until(() => b.room.scene.id === 'S2', 'scene 2');
+    const seq2 = b.room.scene.seq;
+    a.send({ type: 'reassign', seq: seq2, index: 0, role: 'marcus' });
+    await until(() => a.room.scene.beats[0].who === 'marcus', 'reassign');
+    c.send({ type: 'advance', seq: seq2, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'reassigned turn');
+    check('live: a reassigned line goes to the new owner', () => assert.strictEqual(a.room.scene.cursor, 1));
 
-    a.send({ type: 'vote', seq, index: 1 });
-    b.send({ type: 'vote', seq, index: 1 });
-    c.send({ type: 'vote', seq, index: 0 });
+    a.send({ type: 'vote', seq: seq2, index: 1 });
+    b.send({ type: 'vote', seq: seq2, index: 1 });
+    c.send({ type: 'vote', seq: seq2, index: 0 });
     await until(() => a.chosen.length === 1, 'vote result');
     check('live: majority vote reaches the narrator', () => assert.strictEqual(a.chosen[0].index, 1));
 
@@ -192,7 +231,7 @@ async function live() {
 
     a.ws.close();
     await until(() => b2.room.paused, 'pause');
-    b2.send({ type: 'vote', seq, index: 0 });
+    b2.send({ type: 'vote', seq: seq2, index: 0 });
     await wait(100);
     check('live: play pauses while the narrator is offline', () => assert(b2.room.paused));
     [b2, c].forEach(x => x.ws.close());

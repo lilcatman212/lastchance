@@ -30,7 +30,7 @@
     },
     text: [
       'Thirty people squeeze into a room built for ten. Someone has taped balloons to the vending machine. Someone else has hidden a bottle of bourbon in the filing cabinet and thinks nobody knows.',
-      'Marcus taps a plastic fork against a coffee mug. "Nine years," he says. "Nine years, and she never once let me drive." The room roars. You laugh harder than the joke deserves, and your eyes sting.',
+      'Marcus taps a plastic fork against a coffee mug. "Nine years," he says. "Nine years, and she never once let me drive." The room roars while Beth laughs harder than the joke deserves.',
       'You keep catching yourself checking the clock. At half past ten Marcus notices and steers you toward the door with a hand on your shoulder.',
       '"Go home to your wife." He lowers his voice. "And Beth. Whatever you need, any time, day or night. Whatever it is, you call me. I mean that."',
       'You tell him you will. It is just before eleven when you reach the corner store. The clerk is already pulling the gate down, and you talk him into one jar of dill pickles.'

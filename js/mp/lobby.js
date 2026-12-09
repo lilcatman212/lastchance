@@ -205,7 +205,7 @@
 
     root.appendChild(h('h3', null, 'Roles'));
     var hint = room.setup.assignMode === 'pick'
-      ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Unclaimed roles are read by the narrator.'
+      ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Roles nobody claims are played by the game.'
       : 'The host randomizes roles. Each player gets up to ' + cap + '.';
     root.appendChild(h('p', 'mp-hint', hint));
     if (isHost) {
@@ -221,7 +221,7 @@
       var li = h('li', ownerId === you ? 'mine' : '');
       li.appendChild(h('div', 'mp-rname', r.name));
       li.appendChild(h('div', 'mp-rmeta', roleBio(r.id) + ' · ' + r.lines + (r.lines === 1 ? ' line' : ' lines')));
-      li.appendChild(h('div', 'mp-rowner', ownerId ? (byId[ownerId] ? byId[ownerId].name : '?') : 'Narrator reads'));
+      li.appendChild(h('div', 'mp-rowner', ownerId ? (byId[ownerId] ? byId[ownerId].name : '?') : 'Game plays'));
       if (room.setup.assignMode === 'pick') {
         if (!ownerId && inPool && mine.length < cap) li.appendChild(button('Claim', function () { MPNet.send({ type: 'claim', role: r.id }); }, 'btn small'));
         if (ownerId === you || (isHost && ownerId)) li.appendChild(button('Release', function () { MPNet.send({ type: 'release', role: r.id }); }, 'btn small'));
@@ -242,7 +242,7 @@
       var unclaimed = roles.filter(function (r) { return !room.assignments[r.id]; }).length;
       var why = room.players.length < 2 ? 'Waiting for more players.'
         : waiting.length ? 'Waiting for: ' + waiting.map(function (p) { return p.name; }).join(', ') + '.'
-          : (unclaimed ? unclaimed + ' unclaimed role' + (unclaimed === 1 ? '' : 's') + ' will be read by the narrator.' : 'Everyone is ready.');
+          : (unclaimed ? unclaimed + ' unclaimed role' + (unclaimed === 1 ? '' : 's') + ' will be played by the game.' : 'Everyone is ready.');
       go.appendChild(h('p', 'mp-hint', why));
       var start = button('Start the game', function () { MPNet.send({ type: 'start' }); });
       start.disabled = room.players.length < 2 || waiting.length > 0;

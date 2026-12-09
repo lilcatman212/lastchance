@@ -632,3 +632,10 @@ h3 {
 .mp-presence li::before { content: "\25CF "; color: #5f9f6a; }
 .mp-presence li.off::before { color: var(--dim); }
 .mp-presence li.reading { color: var(--ink); }
+
+.mp-prompt { color: var(--ink); text-transform: none; letter-spacing: 0; font-family: var(--serif); font-size: 1.25rem; margin: 0; }
+.mp-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; width: 100%; }
+.mp-choice.static { display: block; color: var(--dim); }
+.mp-choice.static::before { content: "\2022"; margin-right: 0.6rem; }
+.mp-choice.static .mp-option { border: 0; padding: 0; width: auto; color: var(--ink); }
+.mp-reassign { margin-top: 0.4rem; font-size: 0.85rem; min-height: 2rem; padding: 0.2rem 0.5rem; }

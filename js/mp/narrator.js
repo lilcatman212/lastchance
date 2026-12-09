@@ -12,6 +12,7 @@
   var held = null; // the scene the narrator's engine is waiting on
   var resuming = false;
   var propOpen = false;
+  var pendingSay = null; // Beth's spoken lines for the option just chosen
 
   var hook = {
     scene: function (p) {
@@ -21,6 +22,10 @@
         if (b.type === 'say') out.who = b.who;
         return out;
       });
+      if (pendingSay && !resuming) {
+        beats = pendingSay.map(function (t) { return { type: 'say', who: 'beth', text: t }; }).concat(beats);
+      }
+      pendingSay = null;
       MPNet.send({
         type: 'scene',
         resume: resuming,
@@ -78,6 +83,8 @@
     else if (msg.type === 'chosen' && held && !held.prop) {
       var c = held.choices[msg.index];
       if (!c) return;
+      var lines = (window.GAME.choiceLines || {})[held.id + '|' + c.label];
+      pendingSay = lines ? lines.slice() : null;
       held = null;
       Engine.choose(c);
     }
@@ -88,6 +95,7 @@
       if (Engine.hook === hook) Engine.hook = null;
       started = false;
       held = null;
+      pendingSay = null;
       resuming = false;
       if (propOpen) Props.close();
       State.useSlot('sp');

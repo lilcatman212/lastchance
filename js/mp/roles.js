@@ -83,5 +83,22 @@
     return (roleId && assignments[roleId]) || narratorId;
   }
 
-  return { assign: assign, pool: pool, cap: cap, owner: owner, mulberry32: mulberry32, shuffle: shuffle };
+  // Who delivers a line: narration and reassigned lines go to the narrator; unclaimed roles are played by the game.
+  function beatOwner(assignments, beat, narratorId) {
+    if (!beat.who || beat.who === 'narrator') return narratorId;
+    return assignments[beat.who] || 'game';
+  }
+
+  // Consecutive lines with the same deliverer are one turn; returns the index after the turn that starts at `from`.
+  function runEnd(beats, assignments, narratorId, from) {
+    var who = beatOwner(assignments, beats[from], narratorId);
+    var i = from + 1;
+    while (i < beats.length && beatOwner(assignments, beats[i], narratorId) === who) i += 1;
+    return i;
+  }
+
+  return {
+    assign: assign, pool: pool, cap: cap, owner: owner, beatOwner: beatOwner, runEnd: runEnd,
+    mulberry32: mulberry32, shuffle: shuffle
+  };
 });

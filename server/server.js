@@ -150,6 +150,41 @@ function broadcast(room) {
   const view = publicRoom(room);
   room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: view, you: p.id }));
   scheduleSave(room);
+  armGame(room);
+}
+
+/* Lines for roles nobody claimed are played by the game: they show for a reading pause, then move on. */
+const gameTimers = new Map();
+
+function gamePause(text) {
+  if (process.env.GAME_PAUSE_MS) return Number(process.env.GAME_PAUSE_MS);
+  return Math.min(15000, Math.max(2500, 1500 + 40 * text.length));
+}
+
+function armGame(room) {
+  const s = room.scene;
+  const narrator = room.players.find(p => p.id === room.narratorId);
+  const live = room.phase === 'play' && s && s.cursor < s.beats.length && narrator && narrator.connected
+    && MPRoles.beatOwner(room.assignments, s.beats[s.cursor], room.narratorId) === 'game';
+  const current = gameTimers.get(room.code);
+  if (!live) {
+    if (current) { clearTimeout(current.timer); gameTimers.delete(room.code); }
+    return;
+  }
+  const tag = s.seq + ':' + s.cursor;
+  if (current && current.tag === tag) return;
+  if (current) clearTimeout(current.timer);
+  const end = MPRoles.runEnd(s.beats, room.assignments, room.narratorId, s.cursor);
+  const text = s.beats.slice(s.cursor, end).map(b => b.text).join(' ');
+  const timer = setTimeout(() => {
+    gameTimers.delete(room.code);
+    const cur = room.scene;
+    if (!cur || cur.seq !== s.seq || cur.cursor !== s.cursor) return;
+    if (MPRoles.beatOwner(room.assignments, cur.beats[cur.cursor], room.narratorId) !== 'game') return;
+    cur.cursor = MPRoles.runEnd(cur.beats, room.assignments, room.narratorId, cur.cursor);
+    broadcast(room);
+  }, gamePause(text));
+  gameTimers.set(room.code, { tag, timer });
 }
 
 function scheduleSave(room) {
@@ -176,7 +211,7 @@ function loadRooms() {
 }
 
 function ownerOfBeat(room, beat) {
-  return MPRoles.owner(room.assignments, beat.who, room.narratorId);
+  return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
 }
 
 function bethId(room) {
@@ -344,7 +379,7 @@ function handle(ws, msg) {
     case 'advance': {
       if (!s || msg.seq !== s.seq || msg.cursor !== s.cursor || s.cursor >= s.beats.length) return;
       if (!isNarrator && ownerOfBeat(room, s.beats[s.cursor]) !== me.id) return;
-      s.cursor += 1;
+      s.cursor = MPRoles.runEnd(s.beats, room.assignments, room.narratorId, s.cursor);
       break;
     }
     case 'skip':
