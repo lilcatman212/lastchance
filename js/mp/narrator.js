@@ -11,13 +11,16 @@
   var started = false;
   var held = null; // the scene the narrator's engine is waiting on
   var resuming = false;
-  var propOpen = false;
   var pendingSay = null; // Beth's spoken lines for the option just chosen
 
   var hook = {
     scene: function (p) {
       held = p;
-      var beats = Stage.beats(p.paragraphs, p.who).map(function (b) {
+      // A menu scene marked `once` narrates its opening only the first time it is shown.
+      var seen = State.data.seen = State.data.seen || [];
+      var replay = p.once && !resuming && seen.indexOf(p.id) !== -1;
+      if (seen.indexOf(p.id) === -1) seen.push(p.id);
+      var beats = (replay ? [] : Stage.beats(p.paragraphs, p.who)).map(function (b) {
         var out = { type: b.type, text: b.text };
         if (b.type === 'say') out.who = b.who;
         return out;
@@ -33,7 +36,7 @@
         scene: {
           id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
-          prop: p.prop ? { type: p.prop.type, label: PROP_LABELS[p.prop.type] || 'an item' } : null
+          prop: p.prop ? { type: p.prop.type, label: PROP_LABELS[p.prop.type] || 'an item', spec: p.prop } : null
         }
       });
       resuming = false;
@@ -64,23 +67,18 @@
       if (started && room.phase !== 'play') MPNarrator.stop();
       return;
     }
-    if (!started) { begin(room); return; }
-    var s = room.scene;
-    if (held && held.prop && s && s.id === held.id && s.cursor >= s.beats.length && !propOpen) {
-      propOpen = true;
-      var p = held;
-      Props.open(p.prop, function () {
-        propOpen = false;
-        if (!started || held !== p) return;
-        held = null;
-        p.proceed();
-      });
-    }
+    if (!started) begin(room);
   }
 
   MPNet.listen(function (msg) {
     if (msg.type === 'room') sync(msg.room, msg.you);
-    else if (msg.type === 'chosen' && held && !held.prop) {
+    else if (msg.type === 'propDone' && held && held.prop) {
+      var p = held;
+      held = null;
+      Object.assign(State.data, msg.state);
+      State.save();
+      p.proceed();
+    } else if (msg.type === 'chosen' && held && !held.prop) {
       var c = held.choices[msg.index];
       if (!c) return;
       var lines = (window.GAME.choiceLines || {})[held.id + '|' + c.label];
@@ -97,7 +95,6 @@
       held = null;
       pendingSay = null;
       resuming = false;
-      if (propOpen) Props.close();
       State.useSlot('sp');
     }
   };

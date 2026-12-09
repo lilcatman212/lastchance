@@ -57,6 +57,26 @@ check('every decision option has spoken lines and none are orphaned', () => {
   Object.keys(lines).forEach(k => assert(keys.has(k), 'orphan key ' + k));
 });
 
+check('spoken option lines are not repeated by the next scene', () => {
+  const norm = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  Object.keys(GAME.scenes).forEach(id => (GAME.scenes[id].choices || []).forEach(c => {
+    const next = GAME.scenes[c.next];
+    if (!next) return;
+    const text = norm((next.text || []).map(p => (typeof p === 'string' ? p : p.t)).join(' '));
+    GAME.choiceLines[id + '|' + c.label].forEach(line => line.split(/(?<=[.!?])\s+/).forEach(sentence => {
+      const n = norm(sentence);
+      assert(n.length < 14 || !text.includes(n), id + ' repeats "' + sentence + '"');
+    }));
+  }));
+});
+
+check('the last turn marks where options open', () => {
+  const beats = [{ type: 'narr' }, { who: 'beth' }, { who: 'doyle' }, { who: 'josh' }];
+  assert.strictEqual(MPRoles.lastTurnStart(beats, { beth: 'p1' }, 'n'), 2);
+  assert.strictEqual(MPRoles.lastTurnStart([], {}, 'n'), 0);
+  assert.strictEqual(MPRoles.lastTurnStart([{ type: 'narr' }, { type: 'narr' }], {}, 'n'), 0);
+});
+
 check('turns group consecutive lines with the same reader', () => {
   const beats = [{ type: 'narr' }, { type: 'narr' }, { who: 'beth' }, { who: 'beth' }, { who: 'doyle' }, { who: 'josh' }];
   const a = { beth: 'p1' };
@@ -110,12 +130,13 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ls-rooms-'));
 
 function client() {
   const ws = new WebSocket('ws://127.0.0.1:' + PORT + '/ws');
-  const c = { ws, room: null, you: null, token: null, chosen: [], errors: [] };
+  const c = { ws, room: null, you: null, token: null, chosen: [], propDone: [], errors: [] };
   ws.on('message', d => {
     const m = JSON.parse(d.toString());
     if (m.type === 'room') { c.room = m.room; c.you = m.you; }
     if (m.type === 'joined') c.token = m.token;
     if (m.type === 'chosen') c.chosen.push(m);
+    if (m.type === 'propDone') c.propDone.push(m);
     if (m.type === 'error') c.errors.push(m.message);
   });
   c.send = m => ws.send(JSON.stringify(m));
@@ -186,6 +207,9 @@ async function live() {
     const seq = b.room.scene.seq;
     const advance = (who, cursor) => who.send({ type: 'advance', seq, cursor });
 
+    b.send({ type: 'vote', seq, index: 0 });
+    await wait(100);
+    check('live: options stay locked until the final turn begins', () => assert.deepStrictEqual(a.room.scene.votes, {}));
     advance(b, 0); advance(c, 0);
     await wait(100);
     check('live: a non-owner cannot advance the narrator turn', () => assert.strictEqual(a.room.scene.cursor, 0));
@@ -215,11 +239,27 @@ async function live() {
     await until(() => a.room.scene.cursor === 1, 'reassigned turn');
     check('live: a reassigned line goes to the new owner', () => assert.strictEqual(a.room.scene.cursor, 1));
 
+    check('live: options open as soon as the only turn begins', () => assert.strictEqual(a.room.scene.cursor, 1));
     a.send({ type: 'vote', seq: seq2, index: 1 });
     b.send({ type: 'vote', seq: seq2, index: 1 });
     c.send({ type: 'vote', seq: seq2, index: 0 });
     await until(() => a.chosen.length === 1, 'vote result');
     check('live: majority vote reaches the narrator', () => assert.strictEqual(a.chosen[0].index, 1));
+
+    a.send({
+      type: 'scene', state: { scene: 'S3' },
+      scene: { id: 'S3', place: 'Test', clock: '', bg: null, beats: [{ type: 'narr', text: 'A shoe.' }], choices: [], prop: { type: 'shoe', label: 'a shoe', spec: { type: 'shoe' } } }
+    });
+    await until(() => b.room.scene.id === 'S3', 'scene 3');
+    const seq3 = b.room.scene.seq;
+    a.send({ type: 'advance', seq: seq3, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'prop turn done');
+    c.send({ type: 'propDone', seq: seq3, state: { scene: 'S3', flags: { c: 1 } } });
+    await wait(100);
+    check('live: only the Beth player can finish the evidence', () => assert.strictEqual(a.propDone.length, 0));
+    b.send({ type: 'propDone', seq: seq3, state: { scene: 'S3', flags: { b: 1 } } });
+    await until(() => a.propDone.length === 1, 'prop done');
+    check('live: the narrator receives the evidence result', () => assert.deepStrictEqual(a.propDone[0].state.flags, { b: 1 }));
 
     b.ws.close();
     await until(() => !a.room.players.find(p => p.id === b.you).connected, 'disconnect');

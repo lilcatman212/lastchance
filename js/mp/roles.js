@@ -97,8 +97,17 @@
     return i;
   }
 
+  // Index where the final turn begins; options open once play reaches it.
+  function lastTurnStart(beats, assignments, narratorId) {
+    if (!beats.length) return 0;
+    var i = beats.length - 1;
+    var who = beatOwner(assignments, beats[i], narratorId);
+    while (i > 0 && beatOwner(assignments, beats[i - 1], narratorId) === who) i -= 1;
+    return i;
+  }
+
   return {
-    assign: assign, pool: pool, cap: cap, owner: owner, beatOwner: beatOwner, runEnd: runEnd,
+    assign: assign, pool: pool, cap: cap, owner: owner, beatOwner: beatOwner, runEnd: runEnd, lastTurnStart: lastTurnStart,
     mulberry32: mulberry32, shuffle: shuffle
   };
 });

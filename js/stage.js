@@ -67,8 +67,8 @@
 
         var speaker = p.who || null;
         var m = attributionAfter(i);
-        if (!speaker && m) {
-          speaker = m[1] ? m[1].toLowerCase() : m[2] ? 'beth' : who;
+        if (m) {
+          if (!speaker) speaker = m[1] ? m[1].toLowerCase() : m[2] ? 'beth' : who;
           var nextSeg = parts[i + 1];
           if (nextSeg.text.split(/\s+/).length <= 6) parts.splice(i + 1, 1);
         }

@@ -35,6 +35,7 @@
       ]
     },
     text: [
+      { t: '"Josh. Rebecca is dead. Someone killed her on Sunday night."', who: 'beth', if: { notFlags: ['told_josh'] } },
       'His face crumples before he can stop it. He pulls you into an empty supply room and shuts the door.',
       '"I wrote her up last month. For staying late with a patient. I told her a hundred times, you get close, it ends badly." He presses the heels of his hands to his eyes. "I wrote her up and now I\'m the one who\'s going to have to sign her file."',
       'He tells you about Jimmy, the patient she wouldn\'t stop fighting for. "Strapped to a bed for months. Rebecca sat with him anyway. When he calmed down she vouched for him. I signed the early discharge because she said he was ready. He left Saturday."',
@@ -55,6 +56,8 @@
       ]
     },
     text: [
+      { t: 'You tell him first, because he has to hear it. "Rebecca is dead, Josh. Someone killed her on Sunday night. I need to know who she was close to."', who: 'beth', if: { notFlags: ['told_josh'] } },
+      { t: 'The color leaves his face. For a moment he says nothing at all.', if: { notFlags: ['told_josh'] } },
       'Josh folds his arms. "Close to who? She was close to everybody, that was her problem."',
       'You wait. After a while he exhales. "Jimmy. A patient. Long stay, rough history. She went to bat for him. I signed the discharge Saturday against my better judgment."',
       '"He\'s at the Hope Street shelter on Washington Street. Don\'t tell anybody you heard that from me." He turns away. "I need to get back to the floor."'
@@ -70,6 +73,7 @@
       journal: ['Josh shut me out. All he gave me was a name: Jimmy, a patient Rebecca was close to. I will have to find him myself.']
     },
     text: [
+      { t: '"Rebecca is dead, Josh. Someone killed her on Sunday night. You will answer my questions."', who: 'beth', if: { notFlags: ['told_josh'] } },
       'Josh looks at the badge, then at you. His jaw sets.',
       '"Official channels," he says. "Administration. Not in my corridor."',
       'You press. He gives you one thing, to be rid of you: "Jimmy. A patient she was too close to. That\'s all you get. Find him yourself."'
@@ -212,6 +216,7 @@
 
   S.J_menu = {
     place: 'Janice\'s brownstone, Rogers Park',
+    once: true,
     text: [
       'Janice rests her thin hands on the cover of the photo album in her lap. The clock on the mantel ticks. She is watching you with polite, patient interest, as if you had just arrived.'
     ],

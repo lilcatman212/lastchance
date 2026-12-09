@@ -30,7 +30,7 @@
   S.A1_tell = {
     place: amirPlace,
     text: [
-      '"Rebecca\'s dead, Amir."',
+      { t: '"Rebecca\'s dead, Amir."', who: 'beth' },
       { t: 'The mug stops halfway to his mouth. Something moves across his face, too fast to name. Then his shoulders drop and he slides down the doorframe until he is sitting on the threshold.', if: NIGHT },
       { t: 'The mug stops halfway to his mouth. Something moves across his face, too fast to name. Then his shoulders drop and he sits down hard on an upturned crate.', if: DAY },
       '"No. No, no." He puts the heel of his hand to his eyes. When he speaks again his voice has gone thick. "God. She must have been so cold. Lying there on that floor."',
@@ -50,9 +50,9 @@
       journal: ['Amir said Rebecca was "lying there on that floor" before I told him how she was found. He had an excuse ready.']
     },
     text: [
-      'You keep your voice level. "Who told you she was on the floor?"',
+      { t: 'You keep your voice level. "Who told you she was on the floor?"', who: 'beth' },
       'Amir blinks. For half a second there is nothing on his face at all. Then it fills with grief, hard and quick.',
-      { t: '"Doyle. Somebody from the police. I don\'t remember who said what, I was in the truck when they called."', if: { flags: ['reported'] } },
+      { t: '"Nobody. Doyle called and wouldn\'t say what happened, so I\'ve been picturing the worst all day. Where else would she be, in the kitchen? Beth, I\'m a mess, don\'t do this."', if: { flags: ['reported'] } },
       { t: '"I don\'t know. I assumed. Where else would she be, in the kitchen? Beth, I\'m a mess, don\'t do this."', if: { notFlags: ['reported'] } },
       { t: 'He gets up, steps back, and lets the door swing open. It could be grief. It could be anything.', if: NIGHT },
       { t: 'He gets up and throws the rag onto the seat of the cab. It could be grief. It could be anything.', if: DAY }
@@ -62,6 +62,7 @@
 
   S.A1_menu = {
     place: amirPlace,
+    once: true,
     text: [
       { t: 'The apartment is small and tidy. A framed photo hangs by the door: Amir, Rebecca and Janice at a lake, squinting into the sun. A duffel bag sits half-unpacked in the corner from his last run.', if: NIGHT },
       { t: 'He walks you around the side of the loading bay where nobody can hear over the idling engines. A picnic table, a coffee can full of cigarette butts. Taped inside the cab window is a photo of Amir, Rebecca and Janice at a lake, squinting into the sun.', if: DAY },
@@ -95,7 +96,7 @@
       journal: ['Amir says he spent all of Sunday night at Plus 1. He told me to ask Walt, Tony or Kev.']
     },
     text: [
-      '"Plus 1. All night. Ask anyone. Walt, Tony, Kev." He spreads his hands. "I got in off a run Sunday afternoon, I had a few, I went back to my place around midnight and fell asleep on the couch. I didn\'t even know until you came."',
+      '"Plus 1. All night. Ask anyone. Walt, Tony, Kev." He spreads his hands. "I got in off a run Sunday afternoon, I had a few, I went back to my place around midnight and fell asleep on the couch. I didn\'t know she was dead until you came."',
       'He says it too quickly and too neatly, and the last part has the shape of a line you rehearse in a mirror.'
     ],
     next: 'A1_menu'
@@ -114,11 +115,13 @@
 
   S.A1_t4 = {
     place: amirPlace,
-    onEnter: { journal: ['Amir immediately suggested Richard and Jimmy. He volunteered both names.'] },
+    onEnter: { journal: ['Amir immediately suggested Richard and Jimmy. He volunteered both names, then said Rebecca had told him about them.'] },
     text: [
       '"Who did it?" He answers before you finish asking. "That old guy across the courtyard. The one who stared. Everybody knew he hated you two. Or that patient she looked after. Jimmy. A crazy guy with a record and no one to watch him."',
       'He leans forward. "Look at them first, Beth. Please. I\'ll help you however I can."',
-      'You notice that you didn\'t mention either of them.'
+      'You notice that you didn\'t mention either of them.',
+      { t: '"How do you know about them?" you ask.', who: 'beth' },
+      '"Bec told me." He shrugs, and the grief is back in his voice. "She called me every week. The neighbor who watched the windows. The patient who wouldn\'t stop writing to her. She\'d say it was nothing and then go quiet. I listened. That\'s what I do."'
     ],
     next: 'A1_menu'
   };

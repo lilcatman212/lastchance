@@ -218,8 +218,14 @@ function bethId(room) {
   return MPRoles.owner(room.assignments, 'beth', room.narratorId);
 }
 
+function choicesOpen(room) {
+  const s = room.scene;
+  return s.cursor >= MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId);
+}
+
 function chosenFor(room, index) {
   room.scene.chosen = index;
+  room.scene.cursor = room.scene.beats.length;
   send(sockets.get(room.code + ':' + room.narratorId), { type: 'chosen', seq: room.scene.seq, index });
 }
 
@@ -243,8 +249,8 @@ function sanitizeScene(m) {
     return out;
   });
   const choices = m.choices.map(c => ({ label: String(c.label || '').slice(0, 500) }));
-  const prop = m.prop && typeof m.prop.type === 'string'
-    ? { type: m.prop.type.slice(0, 20), label: String(m.prop.label || '').slice(0, 80) } : null;
+  const prop = m.prop && typeof m.prop.type === 'string' && m.prop.spec && JSON.stringify(m.prop.spec).length < 100000
+    ? { type: m.prop.type.slice(0, 20), label: String(m.prop.label || '').slice(0, 80), spec: m.prop.spec } : null;
   return {
     id: m.id.slice(0, 60), place: String(m.place || '').slice(0, 120), bg: m.bg ? String(m.bg).slice(0, 60) : null,
     clock: String(m.clock || '').slice(0, 60), beats, choices, prop
@@ -371,7 +377,7 @@ function handle(ws, msg) {
       if (!clean) return send(ws, { type: 'error', message: 'Bad scene.' });
       const same = msg.resume && s && s.id === clean.id;
       room.scene = Object.assign(clean, same
-        ? { seq: s.seq, cursor: s.cursor, chosen: s.chosen, votes: s.votes }
+        ? { seq: s.seq, cursor: s.cursor, chosen: s.chosen, votes: s.votes, propDone: s.propDone }
         : { seq: (s ? s.seq : 0) + 1, cursor: 0, chosen: null, votes: {} });
       if (msg.state && JSON.stringify(msg.state).length < 300000) room.state = msg.state;
       break;
@@ -397,17 +403,25 @@ function handle(ws, msg) {
       break;
     }
     case 'vote': {
-      if (!s || msg.seq !== s.seq || s.chosen !== null || s.cursor < s.beats.length) return;
+      if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room)) return;
       if (room.setup.chooser !== 'vote' || s.choices.length < 2 || !s.choices[msg.index]) return;
       s.votes[me.id] = msg.index;
       tallyVotes(room);
       break;
     }
     case 'choose': {
-      if (!s || msg.seq !== s.seq || s.chosen !== null || s.cursor < s.beats.length || !s.choices[msg.index]) return;
+      if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room) || !s.choices[msg.index]) return;
       const allowed = isNarrator || (room.setup.chooser === 'beth' && s.choices.length > 1 && bethId(room) === me.id);
       if (!allowed) return;
       chosenFor(room, msg.index);
+      break;
+    }
+    case 'propDone': {
+      // Whoever plays Beth examines the evidence; their device sends back the updated story state.
+      if (!s || !s.prop || msg.seq !== s.seq || s.propDone || s.cursor < s.beats.length || bethId(room) !== me.id) return;
+      if (!msg.state || JSON.stringify(msg.state).length > 300000) return;
+      s.propDone = true;
+      send(sockets.get(room.code + ':' + room.narratorId), { type: 'propDone', seq: s.seq, state: msg.state });
       break;
     }
     case 'ended':

@@ -51,6 +51,7 @@
       Engine.hook.scene({
         id: State.data.scene, place: place, paragraphs: paragraphs, choices: s.prop ? [] : choices, who: who, bg: bg,
         prop: s.prop || null,
+        once: !!s.once,
         proceed: function () { Engine.choose({ next: s.next }); }
       });
       return;

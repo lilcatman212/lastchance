@@ -147,20 +147,26 @@
     var primary = null;
 
     var lastTurn = turnEnd(room) >= s.beats.length;
+    // Once options are on screen, finishing the last turn needs no extra tap.
+    var optionsOpen = lastTurn && s.choices.length > 0 && !s.prop;
     if (owner === you) {
-      primary = button(lastTurn ? 'Done, show options' : 'Done, next turn', function () { advance(room); });
-      refs.controls.appendChild(primary);
+      if (optionsOpen) {
+        refs.controls.appendChild(h('p', 'mp-wait', 'Read your part. The options below are ready.'));
+      } else {
+        primary = button(lastTurn ? 'Done' : 'Done, next turn', function () { advance(room); });
+        refs.controls.appendChild(primary);
+      }
     } else {
       refs.controls.appendChild(h('p', 'mp-wait', owner === 'game'
         ? 'The game is playing ' + speakerLabel(beat) + '. It moves on by itself.'
         : nameOf(room, owner) + ' is reading.'));
-      if (isNarrator) {
+      if (isNarrator && !optionsOpen) {
         primary = button('Skip this turn', function () { advance(room); });
         refs.controls.appendChild(primary);
       }
     }
 
-    if (isNarrator) {
+    if (isNarrator && !lastTurn) {
       var tools = h('div', 'mp-narrator-tools');
       tools.appendChild(button('Skip to options', function () { MPNet.send({ type: 'skip', seq: s.seq }); }, 'btn small'));
       refs.controls.appendChild(tools);
@@ -177,18 +183,37 @@
   function renderChoices(room, you) {
     var s = room.scene;
     refs.choices.innerHTML = '';
-    if (s.cursor < s.beats.length) return null;
     var isNarrator = you === room.narratorId;
+    var open = s.cursor >= MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId);
 
     if (s.prop) {
-      refs.choices.appendChild(h('p', 'mp-wait', isNarrator
+      if (s.cursor < s.beats.length) return null;
+      var examiner = MPRoles.owner(room.assignments, 'beth', room.narratorId);
+      refs.choices.appendChild(h('p', 'mp-wait', s.propDone ? 'The story continues...' : examiner === you
         ? 'Examine ' + s.prop.label + ' on your device. The story continues when you put it down.'
-        : 'The narrator is examining ' + s.prop.label + '.'));
+        : nameOf(room, examiner) + ' is examining ' + s.prop.label + '. Wait until they are done.'));
       return null;
     }
 
+    if (!s.choices.length) return null;
+
     if (s.chosen !== null) {
       refs.choices.appendChild(h('p', 'mp-wait', 'Chosen: ' + s.choices[s.chosen].label));
+      return null;
+    }
+
+    // Options stay visible during the scene and become selectable once the final turn begins.
+    if (!open) {
+      if (s.choices.length > 1) {
+        refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
+        var preview = h('ul', 'mp-options');
+        s.choices.forEach(function (c) {
+          var li = h('li', 'mp-choice static');
+          li.appendChild(h('span', 'mp-option', c.label));
+          preview.appendChild(li);
+        });
+        refs.choices.appendChild(preview);
+      }
       return null;
     }
 
@@ -240,6 +265,28 @@
     });
   }
 
+  var propSeq = null;
+  var propActive = false;
+
+  // Only whoever plays Beth handles the evidence; everyone else waits on the banner.
+  function openProp(room, you) {
+    var s = room.scene;
+    if (!s || !s.prop || s.propDone || s.cursor < s.beats.length || room.paused || propSeq === room.code + s.seq) return;
+    if (MPRoles.owner(room.assignments, 'beth', room.narratorId) !== you) return;
+    propSeq = room.code + s.seq;
+    var guest = you !== room.narratorId;
+    if (guest) {
+      if (room.state) Object.assign(State.data, room.state);
+      State.useSlot('mp');
+    }
+    propActive = true;
+    Props.open(s.prop.spec, function () {
+      propActive = false;
+      if (guest) State.useSlot('sp');
+      MPNet.send({ type: 'propDone', seq: s.seq, state: State.data });
+    });
+  }
+
   function renderEnded() {
     if (!refs) build();
     refs.script.innerHTML = '';
@@ -261,7 +308,7 @@
     var isNarrator = you === room.narratorId;
     var s = room.scene;
 
-    if (!isNarrator && room.state) Object.assign(State.data, room.state);
+    if (!isNarrator && room.state && !propActive) Object.assign(State.data, room.state);
 
     var banner = '';
     if (offline) banner = 'Connection lost. Reconnecting...';
@@ -296,6 +343,7 @@
     var primary = renderControls(room, you);
     var choiceFocus = renderChoices(room, you);
     renderPresence(room);
+    openProp(room, you);
 
     var key = s.seq + ':' + s.cursor + ':' + (s.chosen === null ? 'o' : 'c');
     if (key !== lastKey) {
