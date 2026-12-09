@@ -1,0 +1,32 @@
+flowchart TD
+  A1_arrive["<b>A1_arrive</b><br/>function amirPlace(d) return d.flags....<br/>Amir lives above a laundromat on the west side. The stair..."]
+  A1_tell["<b>A1_tell</b><br/>function amirPlace(d) return d.flags....<br/>'Rebecca's dead, Amir.'"]
+  A1_catch("<b>A1_catch</b><br/>function amirPlace(d) return d.flags....<br/>You keep your voice level. 'Who told you she was on the f...")
+  A1_menu["<b>A1_menu</b><br/>function amirPlace(d) return d.flags....<br/>The apartment is small and tidy. A framed photo hangs by ..."]
+  A1_t1("<b>A1_t1</b><br/>function amirPlace(d) return d.flags....<br/>'My text.' He rubs his jaw. 'It was Ma. Her care costs. T...")
+  A1_t2("<b>A1_t2</b><br/>function amirPlace(d) return d.flags....<br/>'Plus 1. All night. Ask anyone. Walt, Tony, Kev.' He spre...")
+  A1_t3("<b>A1_t3</b><br/>function amirPlace(d) return d.flags....<br/>The question lands like a dropped plate. Amir's hands, wh...")
+  A1_t4("<b>A1_t4</b><br/>function amirPlace(d) return d.flags....<br/>'Who did it?' He answers before you finish asking. 'That ...")
+  A1_cold("<b>A1_cold</b><br/>function amirPlace(d) return d.flags....<br/>He lets go of you slowly, as if you were something he had...")
+  A1_done("<b>A1_done</b><br/>function amirPlace(d) return d.flags....<br/>Amir walks you to the door. He hugs you again, longer tha...")
+  A1_arrive -->|"Tell him Rebecca is dead."| A1_tell
+  A1_arrive -->|"Cold. 'Where were you last night?'"| A1_cold
+  A1_tell -->|"Catch it. 'Who told you she was on the floor?'"| A1_catch
+  A1_tell -->|"Say nothing. Let it pass."| A1_menu
+  A1_catch -->|"Continue"| A1_menu
+  A1_menu -->|"Ask about his text to Rebecca. [if NOT a1_t1]"| A1_t1
+  A1_menu -->|"Ask where he was last night. [if NOT a1_t2]"| A1_t2
+  A1_menu -->|"Ask how he felt about the baby. [if NOT a1_t3]"| A1_t3
+  A1_menu -->|"Ask who he thinks did it. [if NOT a1_t4]"| A1_t4
+  A1_menu -->|"Leave."| A1_done
+  A1_t1 -->|"Continue"| A1_menu
+  A1_t2 -->|"Continue"| A1_menu
+  A1_t3 -->|"Continue"| A1_menu
+  A1_t4 -->|"Continue"| A1_menu
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
+  A1_cold -->|"Continue"| x_H_loop
+  A1_done -->|"Continue"| x_H_loop
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class x_H_loop ext

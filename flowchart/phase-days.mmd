@@ -1,0 +1,84 @@
+flowchart TD
+  R_janice{{"R_janice<br/>ROUTE"}}
+  R_jimmy{{"R_jimmy<br/>ROUTE"}}
+  R_marcus{{"R_marcus<br/>ROUTE"}}
+  R_mari{{"R_mari<br/>ROUTE"}}
+  R_find{{"R_find<br/>ROUTE"}}
+  NA_janice("<b>NA_janice</b><br/>Your apartment<br/>You dial Janice's landline. It rings and rings. You pictu...")
+  NA_jimmy("<b>NA_jimmy</b><br/>Hope Street shelter, Washington Street<br/>The shelter locks its doors at nine. Through the grille a...")
+  NA_marcus("<b>NA_marcus</b><br/>Your apartment<br/>You dial Marcus. It goes to voicemail on the fourth ring....")
+  NA_mari("<b>NA_mari</b><br/>The diner across from Plus 1<br/>The diner is dark. A handwritten sign on the door says OP...")
+  NA_find("<b>NA_find</b><br/>Your apartment<br/>Every number you try goes to voicemail or a recording. So...")
+  N1_sleep("<b>N1_sleep</b><br/>Your car, outside your building<br/>It is past two in the morning. Every number you could rea...")
+  M_morning["<b>M_morning</b><br/>Your car, outside your building<br/>Monday, eight in the morning. The light is flat and gray,..."]
+  M_josh_lie("<b>M_josh_lie</b><br/>Your car, outside your building<br/>Josh answers inside a minute: 'Tell her to rest. Thanks f...")
+  M_josh_deflect("<b>M_josh_deflect</b><br/>Your car, outside your building<br/>Josh takes four minutes. 'Understood. Take care of yourse...")
+  M_josh_truth("<b>M_josh_truth</b><br/>Your car, outside your building<br/>The phone rings before you have put it down. You watch hi...")
+  M_josh_ignore("<b>M_josh_ignore</b><br/>Your car, outside your building<br/>The phone buzzes twice more and then stops. A silence lik...")
+  M_route{{"M_route<br/>ROUTE"}}
+  M_marcus["<b>M_marcus</b><br/>Your car, outside your building<br/>Marcus's text is still on the screen: 'Tell Rebecca I sai..."]
+  M_marcus_lie("<b>M_marcus_lie</b><br/>Your car, outside your building<br/>Marcus replies in seconds: 'Good. Take care of her.' Then...")
+  M_marcus_truth("<b>M_marcus_truth</b><br/>Your car, outside your building<br/>He picks up on the first ring. You tell him in four sente...")
+  M_job("<b>M_job</b><br/>Your car, outside your building<br/>At nine you call the new office, because you can still he...")
+  N2_sleep("<b>N2_sleep</b><br/>Your car, outside your building<br/>By the time the light goes you are running on coffee and ...")
+  N2_route{{"N2_route<br/>ROUTE"}}
+  T_morning("<b>T_morning</b><br/>Your car, outside your building<br/>Tuesday. The morning smells of exhaust and cold coffee.")
+  W_welfare["<b>W_welfare</b><br/>Your apartment<br/>The knocking is not a neighbor's knocking. 'Chicago Polic..."]
+  W_truth("<b>W_truth</b><br/>Your apartment<br/>You tell it in order, flat, without stopping: the party, ...")
+  W_lie("<b>W_lie</b><br/>Your apartment<br/>'I got home an hour ago,' you say. 'I found her. I was ab...")
+  W_station("<b>W_station</b><br/>Area headquarters<br/>They take you downtown in the back of a car you used to d...")
+  x_L_janice[/"to L_janice<br/>Phase 5"/]
+  R_janice -->|"route if [if !!daytime;]"| x_L_janice
+  R_janice -->|"otherwise"| NA_janice
+  x_JM_arrive[/"to JM_arrive<br/>Phase 6"/]
+  R_jimmy -->|"route if [if !!daytime;]"| x_JM_arrive
+  R_jimmy -->|"otherwise"| NA_jimmy
+  x_L_marcus[/"to L_marcus<br/>Phase 5"/]
+  R_marcus -->|"route if [if !!daytime;]"| x_L_marcus
+  R_marcus -->|"otherwise"| NA_marcus
+  x_L_mari[/"to L_mari<br/>Phase 5"/]
+  R_mari -->|"route if [if !!daytime;]"| x_L_mari
+  R_mari -->|"otherwise"| NA_mari
+  x_L_find_shelter[/"to L_find_shelter<br/>Phase 5"/]
+  R_find -->|"route if [if !!daytime;]"| x_L_find_shelter
+  R_find -->|"otherwise"| NA_find
+  x_H_hub[/"to H_hub<br/>Phase 4"/]
+  NA_janice -->|"Continue"| x_H_hub
+  NA_jimmy -->|"Continue"| x_H_hub
+  NA_marcus -->|"Continue"| x_H_hub
+  NA_mari -->|"Continue"| x_H_hub
+  NA_find -->|"Continue"| x_H_hub
+  N1_sleep -->|"Continue"| M_morning
+  M_morning -->|"Reply to Josh: 'She's sick. I'll have her c..."| M_josh_lie
+  M_morning -->|"Reply to Josh: 'Family emergency. I'll call..."| M_josh_deflect
+  M_morning -->|"Reply to Josh: 'Rebecca is dead. Please don..."| M_josh_truth
+  M_morning -->|"Don't answer."| M_josh_ignore
+  x_Q0_arrive[/"to Q0_arrive<br/>Phase 2"/]
+  M_morning -->|"Call Doyle and report it. Now."| x_Q0_arrive
+  M_josh_lie -->|"Continue"| M_route
+  M_josh_deflect -->|"Continue"| M_route
+  M_josh_truth -->|"Continue"| M_route
+  M_josh_ignore -->|"Continue"| M_route
+  M_route -->|"route if [if has_friend]"| M_marcus
+  M_route -->|"otherwise"| M_job
+  M_marcus -->|"Reply: 'She's fine, just tired. Talk later.'"| M_marcus_lie
+  M_marcus -->|"Call him and tell him the truth."| M_marcus_truth
+  M_marcus -->|"Leave it unanswered."| M_job
+  M_marcus_lie -->|"Continue"| M_job
+  M_marcus_truth -->|"Continue"| M_job
+  M_job -->|"Continue"| x_H_hub
+  N2_sleep -->|"Continue"| N2_route
+  N2_route -->|"route if [if NOT reported; heat trust = 2]"| W_welfare
+  N2_route -->|"otherwise"| T_morning
+  T_morning -->|"Continue"| x_H_hub
+  W_welfare -->|"Tell him the truth. All of it, from Sunday ..."| W_truth
+  W_welfare -->|"Tell him you only just got home."| W_lie
+  W_truth -->|"Continue"| W_station
+  W_lie -->|"Continue"| W_station
+  x_C1_station[/"to C1_station<br/>Phase 2"/]
+  W_station -->|"Continue"| x_C1_station
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class R_janice,R_jimmy,R_marcus,R_mari,R_find,M_route,N2_route route
+  class x_L_janice,x_JM_arrive,x_L_marcus,x_L_mari,x_L_find_shelter,x_H_hub,x_Q0_arrive,x_C1_station ext

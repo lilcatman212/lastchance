@@ -1,0 +1,96 @@
+(function () {
+  'use strict';
+
+  var PROP_LABELS = {
+    blackberry: 'Rebecca\'s BlackBerry',
+    computer: 'the family computer',
+    'case': 'Rebecca\'s insulin case',
+    shoe: 'Rebecca\'s work shoe'
+  };
+
+  var started = false;
+  var held = null; // the scene the narrator's engine is waiting on
+  var resuming = false;
+  var propOpen = false;
+
+  var hook = {
+    scene: function (p) {
+      held = p;
+      var beats = Stage.beats(p.paragraphs, p.who).map(function (b) {
+        var out = { type: b.type, text: b.text };
+        if (b.type === 'say') out.who = b.who;
+        return out;
+      });
+      MPNet.send({
+        type: 'scene',
+        resume: resuming,
+        state: State.data,
+        scene: {
+          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats,
+          choices: p.choices.map(function (c) { return { label: c.label }; }),
+          prop: p.prop ? { type: p.prop.type, label: PROP_LABELS[p.prop.type] || 'an item' } : null
+        }
+      });
+      resuming = false;
+    },
+
+    title: function () {
+      held = null;
+      MPNet.send({ type: 'ended' });
+    }
+  };
+
+  function begin(room) {
+    started = true;
+    State.useSlot('mp');
+    Engine.hook = hook;
+    if (room.state && room.state.scene) {
+      State.reset();
+      Object.assign(State.data, room.state);
+      resuming = true;
+      Engine.enter(State.data.scene, true);
+    } else {
+      Engine.start();
+    }
+  }
+
+  function sync(room, you) {
+    if (you !== room.narratorId || room.phase !== 'play') {
+      if (started && room.phase !== 'play') MPNarrator.stop();
+      return;
+    }
+    if (!started) { begin(room); return; }
+    var s = room.scene;
+    if (held && held.prop && s && s.id === held.id && s.cursor >= s.beats.length && !propOpen) {
+      propOpen = true;
+      var p = held;
+      Props.open(p.prop, function () {
+        propOpen = false;
+        if (!started || held !== p) return;
+        held = null;
+        p.proceed();
+      });
+    }
+  }
+
+  MPNet.listen(function (msg) {
+    if (msg.type === 'room') sync(msg.room, msg.you);
+    else if (msg.type === 'chosen' && held && !held.prop) {
+      var c = held.choices[msg.index];
+      if (!c) return;
+      held = null;
+      Engine.choose(c);
+    }
+  });
+
+  window.MPNarrator = {
+    stop: function () {
+      if (Engine.hook === hook) Engine.hook = null;
+      started = false;
+      held = null;
+      resuming = false;
+      if (propOpen) Props.close();
+      State.useSlot('sp');
+    }
+  };
+})();

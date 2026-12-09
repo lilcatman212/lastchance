@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Art review</title>
+<style>
+  body { margin: 0; padding: 1.25rem; background: #0e0f11; color: #e6e1d6; font: 14px Georgia, serif; }
+  h1, h2 { font: 400 0.95rem "Courier New", monospace; letter-spacing: .15em; text-transform: uppercase; margin: 1.5rem 0 .75rem; }
+  .grid { display: grid; gap: 1rem; }
+  .portraits { grid-template-columns: repeat(5, 1fr); }
+  .backdrops { grid-template-columns: repeat(4, 1fr); }
+  figure { margin: 0; }
+  img { width: 100%; display: block; border: 1px solid #2a2d31; }
+  figcaption { font: .75rem "Courier New", monospace; color: #8d8a82; margin-top: .25rem; }
+</style>
+</head>
+<body>
+<h1>Art review</h1>
+<h2>Portraits</h2>
+<div class="grid portraits" id="p"></div>
+<h2>Backdrops</h2>
+<div class="grid backdrops" id="b"></div>
+<script>
+  var portraits = ['josh','richard','amir','janice','jimmy','mari','marcus','doyle','sully','walt'];
+  var backdrops = ['squad_room','break_room','loading_dock','apartment_hall','apartment_kitchen','apartment_bathroom','apartment_desk','apartment_stripped','stairwell','interview_room','lockup','courthouse','hospital_er','diner','diner_alley','richard_apartment','janice_brownstone','bar_plus1','shelter','amir_apartment','amir_depot','police_hq','funeral_home','street_night'];
+  function fill(id, dir, names) {
+    var host = document.getElementById(id);
+    names.forEach(function (n) {
+      var f = document.createElement('figure');
+      var i = document.createElement('img');
+      i.src = dir + '/' + n + '.png';
+      i.alt = n;
+      var c = document.createElement('figcaption');
+      c.textContent = n;
+      f.appendChild(i);
+      f.appendChild(c);
+      host.appendChild(f);
+    });
+  }
+  fill('p', 'portraits', portraits);
+  fill('b', 'backdrops', backdrops);
+</script>
+</body>
+</html>

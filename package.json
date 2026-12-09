@@ -1,0 +1,17 @@
+{
+  "name": "last-shift",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Last Shift: single player and local-network multiplayer",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tools/mp-test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Last Shift</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="screen-warning" class="screen" aria-labelledby="warn-title">
+      <h1 id="warn-title" class="small">Content warning</h1>
+      <p class="plain">This game is a dark thriller. It contains graphic violence, the death of a pregnant woman and her unborn child, grief, addiction, mental illness and bigoted language used by characters.</p>
+      <p class="plain">It is a work of fiction. Take breaks when you need them.</p>
+      <div class="stack">
+        <button class="btn" id="btn-warn-ok" type="button">I understand, continue</button>
+      </div>
+    </section>
+
+    <section id="screen-title" class="screen hidden" aria-labelledby="title-h">
+      <h1 id="title-h">Last Shift</h1>
+      <p class="sub">Chicago, 2006</p>
+      <div class="stack">
+        <button class="btn" id="btn-new" type="button">New game</button>
+        <button class="btn" id="btn-continue" type="button">Continue</button>
+        <button class="btn" id="btn-sound-title" type="button">Sound: off</button>
+        <button class="btn" id="btn-mode" type="button">Game mode: Single player</button>
+      </div>
+    </section>
+
+    <section id="screen-mp-lobby" class="screen hidden" aria-label="Multiplayer lobby"></section>
+    <section id="screen-mp-game" class="screen screen-wide hidden" aria-label="Multiplayer game"></section>
+
+    <section id="screen-game" class="screen hidden">
+      <header class="bar">
+        <p class="place"><span class="date" id="clock"></span> <span id="place"></span></p>
+        <nav class="tools" aria-label="Game tools">
+          <button class="tool" id="btn-journal" type="button">Journal</button>
+          <button class="tool" id="btn-people" type="button">People</button>
+          <button class="tool" id="btn-sound" type="button">Sound: off</button>
+          <button class="tool" id="btn-menu" type="button">Menu</button>
+        </nav>
+      </header>
+      <div id="play" class="play">
+        <div class="play-main">
+          <div id="stage" class="stage hidden">
+            <img id="stage-bg" class="hidden" alt="">
+            <img id="stage-char" class="hidden" alt="">
+            <div id="bubble" class="bubble hidden" aria-live="polite">
+              <div id="bubble-name" class="bubble-name"></div>
+              <div id="bubble-text"></div>
+            </div>
+          </div>
+          <article id="narrative" aria-live="polite" aria-busy="false"></article>
+          <p id="hint" class="hint hidden">Click or press Space to skip</p>
+        </div>
+        <div class="play-side">
+          <div id="choices" role="group" aria-label="Choices"></div>
+        </div>
+      </div>
+      <pre id="debug" class="hidden"></pre>
+    </section>
+  </main>
+
+  <div id="prop" class="prop hidden" aria-hidden="true" role="dialog" aria-label="Examine item">
+    <div id="prop-inner" class="prop-inner"></div>
+  </div>
+
+  <dialog id="dlg-journal" aria-labelledby="dlg-journal-h">
+    <h2 id="dlg-journal-h">Journal</h2>
+    <ol id="journal-list" class="entries"></ol>
+    <form method="dialog"><button class="btn" type="submit">Close</button></form>
+  </dialog>
+
+  <dialog id="dlg-people" aria-labelledby="dlg-people-h">
+    <h2 id="dlg-people-h">People</h2>
+    <ul id="people-list" class="entries"></ul>
+    <form method="dialog"><button class="btn" type="submit">Close</button></form>
+  </dialog>
+
+  <dialog id="dlg-menu" aria-labelledby="dlg-menu-h">
+    <h2 id="dlg-menu-h">Menu</h2>
+    <p class="plain">Progress is saved automatically at every scene.</p>
+    <button class="btn" id="btn-speed" type="button">Text speed: normal</button>
+    <form method="dialog" class="stack">
+      <button class="btn" value="resume" type="submit">Resume</button>
+      <button class="btn" value="title" type="submit">Return to title</button>
+    </form>
+  </dialog>
+
+  <script src="js/state.js"></script>
+  <script src="js/conditions.js"></script>
+  <script src="data/characters.js"></script>
+  <script src="data/clues.js"></script>
+  <script src="data/config.js"></script>
+  <script src="data/art.js"></script>
+  <script src="data/roles.js"></script>
+  <script src="data/scenes/prologue.js"></script>
+  <script src="data/scenes/discovery.js"></script>
+  <script src="data/scenes/police.js"></script>
+  <script src="data/scenes/trial.js"></script>
+  <script src="data/scenes/hub.js"></script>
+  <script src="data/scenes/days.js"></script>
+  <script src="data/scenes/leads.js"></script>
+  <script src="data/scenes/jimmy.js"></script>
+  <script src="data/scenes/amir.js"></script>
+  <script src="data/scenes/finale.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/props.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/mp/roles.js"></script>
+  <script src="js/mp/net.js"></script>
+  <script src="js/mp/lobby.js"></script>
+  <script src="js/mp/game.js"></script>
+  <script src="js/mp/narrator.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

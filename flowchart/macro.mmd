@@ -1,0 +1,74 @@
+flowchart TD
+  P0["Prologue<br/>Stay for the party OR slip out<br/>(has_friend / left_quiet)"]
+  D1["Discovery<br/>Hold her OR check pulse and step back<br/>(touched_scene / scene_preserved)"]
+  D2{"Report to police<br/>OR investigate alone?"}
+  Q["Police at the scene<br/>4 questions build suspicion"]
+  QR{"Suspicion at scene"}
+  CLR["Cleared"]
+  C["Custody questioning<br/>3 questions"]
+  CR{"Suspicion after custody"}
+  REL["Released"]
+  CHG["Charged, lockup<br/>Sully: calm / neutral / hostile"]
+  TR["Trial"]
+  TV{"Verdict"}
+  FREE["Found not guilty"]
+  PRISON(["ENDING: Life in prison"])
+  START2["Police paths start Monday 8 AM<br/>with 8 actions"]
+  ALONE["Cover Rebecca, investigate alone<br/>Sunday night, 10 actions"]
+  N1["SUNDAY NIGHT (2 actions)<br/>free: BlackBerry, computer, case, shoes<br/>reachable: Josh, Richard, Amir at home, Plus 1<br/>Janice, Jimmy, Marcus, Mari: no answer"]
+  SLEEP1["Night ends: Beth sleeps in her car"]
+  MORN["MONDAY MORNING TEXTS<br/>Reply to Josh: lie / deflect / truth / ignore<br/>Marcus text if friend<br/>Call new job"]
+  D1MON["MONDAY (4 actions)<br/>everyone reachable<br/>Amir is at the depot"]
+  SLEEP2["Night ends again<br/>Jimmy has a bad night if not visited"]
+  HEAT{"Heat 2 or more<br/>and not reported?"}
+  WELF["WELFARE CHECK<br/>Doyle finds Rebecca<br/>truth +3 / lie +5 suspicion"]
+  TUE["TUESDAY (4 actions)"]
+  LATE["Late report<br/>suspicion +1 at night, +3 by day"]
+  JM["Jimmy at the shelter<br/>calm / neutral / hostile / fight or flee"]
+  FIGHT(["ENDING: Killed at the shelter"])
+  CONF["Confront Amir (needs clues)<br/>calm / hostile / bluff<br/>evening at his apartment"]
+  ACC{"Accuse a suspect"}
+  AMIR{"Accuse Amir:<br/>4+ counting clues incl. syringe?"}
+  JUST(["ENDING: Justice served<br/>+ clinic epilogue"])
+  WALK(["ENDING: The killer walks"])
+  WRONG(["ENDINGS: Wrong man / easy answer /<br/>grief makes fools"])
+  CONFESS(["ENDING: The confession<br/>+ clinic epilogue"])
+  FUN["Funeral Wednesday<br/>invite Amir, he never comes"]
+  FLED(["ENDING: Gone<br/>(clinic check at Amir's apartment)"])
+
+  P0 --> D1 --> D2
+  D2 -->|"report"| Q --> QR
+  D2 -->|"alone"| ALONE --> N1
+  QR -->|"below threshold"| CLR --> START2
+  QR -->|"suspect"| C --> CR
+  CR -->|"below threshold"| REL --> START2
+  CR -->|"charged"| CHG --> TR --> TV
+  TV -->|"guilty"| PRISON
+  TV -->|"not guilty"| FREE --> START2
+  START2 --> D1MON
+  N1 -->|"after 2 actions"| SLEEP1 --> MORN --> D1MON
+  MORN -->|"call Doyle now"| LATE
+  N1 -->|"call Doyle any time"| LATE
+  D1MON -->|"after 4 actions"| SLEEP2 --> HEAT
+  HEAT -->|"yes"| WELF
+  HEAT -->|"no"| TUE
+  WELF -->|"custody, charges possible"| C
+  LATE --> Q
+  D1MON --> JM
+  TUE --> JM
+  JM -->|"lose the fight"| FIGHT
+  D1MON -->|"enough clues"| CONF
+  TUE -->|"enough clues"| CONF
+  CONF -->|"strong evidence, or successful bluff"| CONFESS
+  CONF -->|"fails: locked out"| TUE
+  D1MON --> ACC
+  TUE --> ACC
+  N1 --> ACC
+  ACC -->|"Amir"| AMIR
+  AMIR -->|"yes"| JUST
+  AMIR -->|"no"| WALK
+  ACC -->|"Richard / Jimmy / Josh / Janice"| WRONG
+  TUE -->|"actions run out, or plan the funeral"| FUN --> FLED
+  D1MON -->|"plan the funeral"| FUN
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  class PRISON,FIGHT,JUST,WALK,WRONG,CONFESS,FLED ending

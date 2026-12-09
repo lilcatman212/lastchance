@@ -1,0 +1,49 @@
+flowchart TD
+  Q0_arrive["<b>Q0_arrive</b><br/>Your apartment, downtown<br/>You call it in from the hallway, because you cannot make ..."]
+  Q1_where["<b>Q1_where</b><br/>The stairwell landing<br/>He walks you out to the landing, where the air is thinner..."]
+  Q2_marriage["<b>Q2_marriage</b><br/>The stairwell landing<br/>Doyle's pen stops. 'At work,' he repeats. 'Until when?' Y..."]
+  Q3_scene["<b>Q3_scene</b><br/>The stairwell landing<br/>He leaves the question about your wife alone for the mome..."]
+  Q_route1{{"Q_route1<br/>ROUTE"}}
+  Q_cleared("<b>Q_cleared</b><br/>The stairwell landing<br/>Doyle closes his notebook. For a moment he is just a man ...")
+  Q_suspect("<b>Q_suspect</b><br/>The stairwell landing<br/>Doyle doesn't close the notebook.")
+  C1_station["<b>C1_station</b><br/>Interview room 2, downtown<br/>You know this room. The table bolted to the floor, the mi..."]
+  C2_father["<b>C2_father</b><br/>Interview room 2, downtown<br/>Doyle turns a page. Your story has one detail now that it..."]
+  C3_lawyer["<b>C3_lawyer</b><br/>Interview room 2, downtown<br/>Doyle switches off the recorder and slides a form across ..."]
+  C_route{{"C_route<br/>ROUTE"}}
+  C_released("<b>C_released</b><br/>Downtown police station<br/>It is almost dawn when Doyle opens the door. His tie is l...")
+  S2_hub("<b>S2_hub</b><br/>Your apartment, downtown<br/>Doyle's people finish near dawn. You are back in your own...")
+  Q0_arrive -->|"Stay composed. Give them what they need."| Q1_where
+  Q0_arrive -->|"Let it hit you. You can't hold it back."| Q1_where
+  Q0_arrive -->|"Take charge. Start directing the scene."| Q1_where
+  Q1_where -->|"Tell it straight, start to finish."| Q2_marriage
+  Q1_where -->|"Keep it vague. 'At work.'"| Q2_marriage
+  Q1_where -->|"Snap. 'Am I a suspect?'"| Q2_marriage
+  Q2_marriage -->|"'Good. We were counting the days.'"| Q3_scene
+  Q2_marriage -->|"'Fine. Money, the move. Nothing that matters.'"| Q3_scene
+  Q2_marriage -->|"'Don't you dare.'"| Q3_scene
+  Q3_scene -->|"Admit it. 'I held her.' [if touched_scene]"| Q_route1
+  Q3_scene -->|"'I didn't touch anything.' [if touched_scene]"| Q_route1
+  Q3_scene -->|"Walk him through everything you noticed: th... [if scene_preserved]"| Q_route1
+  Q3_scene -->|"Keep it short. 'Nobody touched anything.' [if scene_preserved]"| Q_route1
+  Q_route1 -->|"route if [if d.suspicion = G.config key ;]"| Q_suspect
+  Q_route1 -->|"otherwise"| Q_cleared
+  Q_cleared -->|"Continue"| S2_hub
+  Q_suspect -->|"Continue"| C1_station
+  C1_station -->|"Tell it again, same details, same order."| C2_father
+  C1_station -->|"Fill the gaps. Make it sound cleaner."| C2_father
+  C1_station -->|"Say nothing more until he gives you somethi..."| C2_father
+  C2_father -->|"Tell him everything: the clinic, the anonym..."| C3_lawyer
+  C2_father -->|"'You're accusing my wife of cheating?'"| C3_lawyer
+  C3_lawyer -->|"Ask for a lawyer."| C_route
+  C3_lawyer -->|"'I've got nothing to hide.'"| C_route
+  x_T_charged[/"to T_charged<br/>Phase 3"/]
+  C_route -->|"route if [if d.suspicion = G.config key ;]"| x_T_charged
+  C_route -->|"otherwise"| C_released
+  C_released -->|"Continue"| S2_hub
+  x_H_hub[/"to H_hub<br/>Phase 4"/]
+  S2_hub -->|"Continue"| x_H_hub
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class Q_route1,C_route route
+  class x_T_charged,x_H_hub ext

@@ -1,0 +1,19 @@
+flowchart TD
+  D1_scene["<b>D1_scene</b><br/>Your apartment, downtown<br/>The elevator in your building has been broken since Augus..."]
+  D1_hold("<b>D1_hold</b><br/>Your kitchen<br/>Her skin is cold. Not cool, cold, and her jaw has already...")
+  D1_preserve("<b>D1_preserve</b><br/>Your kitchen<br/>Her skin is cold under your fingers. There is no pulse. T...")
+  D2_decide["<b>D2_decide</b><br/>Your kitchen<br/>The apartment is quiet in the way only a place with a bod..."]
+  S1_alone("<b>S1_alone</b><br/>Your kitchen<br/>You put the phone back in your pocket. The silence settle...")
+  D1_scene -->|"Fall to your knees and take her in your arms."| D1_hold
+  D1_scene -->|"Two fingers to her throat. Nothing. Then st..."| D1_preserve
+  D1_hold -->|"Continue"| D2_decide
+  D1_preserve -->|"Continue"| D2_decide
+  x_Q0_arrive[/"to Q0_arrive<br/>Phase 2"/]
+  D2_decide -->|"Call it in."| x_Q0_arrive
+  D2_decide -->|"Tell no one. Investigate this yourself."| S1_alone
+  x_H_hub[/"to H_hub<br/>Phase 4"/]
+  S1_alone -->|"Continue"| x_H_hub
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class x_Q0_arrive,x_H_hub ext

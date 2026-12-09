@@ -1,0 +1,92 @@
+(function () {
+  'use strict';
+
+  var ART = function () { return window.GAME.art; };
+
+  function speakerFor(sceneId) {
+    var rules = ART().speakers;
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i][0].test(sceneId)) return rules[i][1];
+    }
+    return null;
+  }
+
+  function bgFor(place) {
+    return ART().backdrops[place] || null;
+  }
+
+  function nameOf(id) {
+    return ART().names[id] || id;
+  }
+
+  function hasPortrait(id) {
+    return !!id && ART().portraits.indexOf(id) !== -1;
+  }
+
+  var ATTRIBUTION = /^(?:(tony|kev|walt|josh|richard|amir|janice|jimmy|mari|marcus|doyle|sully|moss)\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs|tells you)|(you)\s+(?:say|ask|whisper|tell\b[^.]*?,)|(?:he|she)\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs))\b/i;
+  var NAME_START = /^(tony|kev|walt|josh|richard|amir|janice|jimmy|mari|marcus|doyle|sully|moss)\b/i;
+
+  function lastSentence(text) {
+    var parts = text.trim().split(/(?<=[.!?])\s+/);
+    return parts[parts.length - 1] || '';
+  }
+
+  /*
+   * Split paragraphs into beats: spoken lines become speech bubbles, everything else is narration.
+   * Speaker comes from an explicit paragraph "who", a trailing attribution ("Tony says", "you say"),
+   * the previous line in the same paragraph, a name or "You" starting the sentence before the quote,
+   * or else the character on stage.
+   */
+  function beats(paras, who) {
+    var out = [];
+    paras.forEach(function (p) {
+      var text = p.t;
+      var quotes = (text.match(/"/g) || []).length;
+      if (!quotes || quotes % 2) { out.push({ type: 'narr', text: text }); return; }
+
+      var parts = text.split('"').map(function (s, i) { return { speech: i % 2 === 1, text: s.trim() }; })
+        .filter(function (s) { return s.text; });
+
+      function attributionAfter(i) {
+        var next = parts[i + 1];
+        return next && !next.speech && /,$/.test(parts[i].text) ? next.text.match(ATTRIBUTION) : null;
+      }
+
+      var dialogue = parts.some(function (seg, i) {
+        if (!seg.speech) return false;
+        var words = seg.text.split(/\s+/).length;
+        return words >= 3 || /[.?!\u2026]$/.test(seg.text) || !!attributionAfter(i);
+      });
+      if (!dialogue) { out.push({ type: 'narr', text: text }); return; }
+
+      var current = null;
+      var result = [];
+      for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i];
+        if (!seg.speech) { result.push({ type: 'narr', text: seg.text }); continue; }
+
+        var speaker = p.who || null;
+        var m = attributionAfter(i);
+        if (!speaker && m) {
+          speaker = m[1] ? m[1].toLowerCase() : m[2] ? 'beth' : who;
+          var nextSeg = parts[i + 1];
+          if (nextSeg.text.split(/\s+/).length <= 6) parts.splice(i + 1, 1);
+        }
+        if (!speaker && current) speaker = current;
+        if (!speaker && i > 0 && !parts[i - 1].speech) {
+          var sentence = lastSentence(parts[i - 1].text);
+          var nm = sentence.match(NAME_START);
+          if (nm) speaker = nm[1].toLowerCase();
+          else if (/^you\b/i.test(sentence)) speaker = 'beth';
+        }
+        speaker = speaker || who || 'beth';
+        current = speaker;
+        result.push({ type: 'say', who: speaker, text: seg.text.replace(/,$/, '') });
+      }
+      out = out.concat(result);
+    });
+    return out;
+  }
+
+  window.Stage = { speakerFor: speakerFor, bgFor: bgFor, nameOf: nameOf, hasPortrait: hasPortrait, beats: beats };
+})();

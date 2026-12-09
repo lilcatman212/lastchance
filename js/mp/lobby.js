@@ -1,0 +1,310 @@
+(function () {
+  'use strict';
+
+  var root = document.getElementById('screen-mp-lobby');
+  var WIFI = 'Everyone must be connected to the same Wi-Fi network as the host computer.';
+  var CHOOSER_LABEL = {
+    narrator: 'The narrator decides',
+    vote: 'Players vote (narrator breaks ties)',
+    beth: 'Whoever plays Beth decides'
+  };
+
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function button(label, onClick, cls) {
+    var b = h('button', cls || 'btn', label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function show() {
+    UI.showScreen('screen-mp-lobby');
+  }
+
+  function clear() {
+    root.innerHTML = '';
+  }
+
+  function backToTitle() {
+    MPLobby.leave();
+    UI.showTitle();
+  }
+
+  // Online (hosted) play has no same-Wi-Fi requirement, so the notice only appears on local addresses.
+  function onLocalNetwork() {
+    return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(location.hostname);
+  }
+
+  function notice(text) {
+    if (text === WIFI && !onLocalNetwork()) text = 'Share the room code or QR code with the other players. They can join from any network.';
+    var n = h('p', 'mp-notice', text);
+    n.setAttribute('role', 'note');
+    return n;
+  }
+
+  function renderMessage(title, body, withBack) {
+    clear();
+    root.appendChild(h('h2', null, title));
+    root.appendChild(h('p', 'plain', body));
+    if (withBack) {
+      var s = h('div', 'stack');
+      s.appendChild(button('Back to title', backToTitle));
+      root.appendChild(s);
+    }
+    show();
+  }
+
+  function instructions() {
+    var d = h('details', 'mp-help');
+    d.appendChild(h('summary', null, 'How to host a game'));
+    var ol = h('ol', 'mp-steps');
+    [
+      'On the host computer, open a terminal in the game folder and run: npm install (first time only), then npm start.',
+      'The terminal prints an address for other devices, like http://192.168.1.20:3000. Open it on every device.',
+      WIFI + ' Devices on mobile data or a different network cannot connect. (Not needed when the game is hosted online.)',
+      'The host taps Host a game and shares the room code or QR code. Everyone else taps Join.'
+    ].forEach(function (t) { ol.appendChild(h('li', null, t)); });
+    d.appendChild(ol);
+    return d;
+  }
+
+  function renderNoServer() {
+    clear();
+    root.appendChild(h('h2', null, 'Multiplayer'));
+    root.appendChild(notice(WIFI));
+    root.appendChild(h('p', 'plain', 'Could not reach the game server. Multiplayer needs the Node server, not a plain file or static web server.'));
+    var d = instructions();
+    d.open = true;
+    root.appendChild(d);
+    var s = h('div', 'stack');
+    s.appendChild(button('Try again', function () { MPLobby.open(); }));
+    s.appendChild(button('Back to title', backToTitle));
+    root.appendChild(s);
+    show();
+  }
+
+  function renderEntry(opts) {
+    opts = opts || {};
+    clear();
+    root.appendChild(h('h2', null, 'Multiplayer'));
+    root.appendChild(notice(WIFI));
+    if (opts.message) root.appendChild(h('p', 'mp-error', opts.message));
+
+    var nameLabel = h('label', 'mp-field', 'Your name');
+    var name = h('input');
+    name.type = 'text';
+    name.maxLength = 20;
+    name.autocomplete = 'off';
+    name.value = MPNet.savedName();
+    nameLabel.appendChild(name);
+    root.appendChild(nameLabel);
+
+    var host = h('div', 'stack');
+    host.appendChild(button('Host a game', function () {
+      MPNet.saveName(name.value);
+      MPNet.send({ type: 'create', name: name.value });
+    }));
+    root.appendChild(host);
+
+    root.appendChild(h('p', 'mp-or', 'or join a game'));
+    var codeLabel = h('label', 'mp-field', 'Room code');
+    var code = h('input', 'mp-code');
+    code.type = 'text';
+    code.maxLength = 4;
+    code.autocomplete = 'off';
+    code.autocapitalize = 'characters';
+    code.value = opts.code || '';
+    codeLabel.appendChild(code);
+    root.appendChild(codeLabel);
+
+    var join = h('div', 'stack');
+    join.appendChild(button('Join', function () {
+      MPNet.saveName(name.value);
+      MPNet.send({ type: 'join', code: code.value, name: name.value });
+    }));
+    join.appendChild(button('Back to title', backToTitle));
+    root.appendChild(join);
+    root.appendChild(instructions());
+    show();
+    name.focus();
+  }
+
+  function roleBio(id) {
+    var c = window.GAME.characters[id];
+    return c ? c.role : 'Minor role';
+  }
+
+  function renderLobby(room, you) {
+    var isHost = room.hostId === you;
+    var byId = {};
+    room.players.forEach(function (p) { byId[p.id] = p; });
+    var roles = window.GAME.roles;
+    var pool = MPRoles.pool(room.players, room.narratorId, room.setup.narratorPlays);
+    var inPool = pool.some(function (p) { return p.id === you; });
+    var cap = MPRoles.cap(roles.length, pool.length);
+    var mine = roles.filter(function (r) { return room.assignments[r.id] === you; });
+
+    clear();
+    root.appendChild(h('h2', null, 'Lobby'));
+    root.appendChild(notice(WIFI));
+
+    var join = h('div', 'mp-join');
+    var info = h('div', 'mp-join-info');
+    info.appendChild(h('div', 'mp-code-big', room.code));
+    info.appendChild(h('div', 'mp-url', (MPNet.joinUrl || MPNet.lanUrl || location.origin).replace(/\?room=.*/, '')));
+    join.appendChild(info);
+    if (MPNet.joinUrl) {
+      var qr = h('img', 'mp-qr');
+      qr.alt = 'QR code to join room ' + room.code;
+      qr.src = '/qr?text=' + encodeURIComponent(MPNet.joinUrl);
+      join.appendChild(qr);
+    }
+    root.appendChild(join);
+
+    root.appendChild(h('h3', null, 'Players (' + room.players.length + ')'));
+    var plist = h('ul', 'mp-players');
+    room.players.forEach(function (p) {
+      var li = h('li', p.connected ? '' : 'off');
+      var label = p.name + (p.id === you ? ' (you)' : '');
+      li.appendChild(h('span', 'mp-pname', label));
+      var tags = [];
+      if (p.id === room.hostId) tags.push('Host');
+      if (p.id === room.narratorId) tags.push('Narrator');
+      if (!p.connected) tags.push('offline'); else if (p.ready || p.id === room.hostId) tags.push('ready');
+      li.appendChild(h('span', 'mp-tags', tags.join(' · ')));
+      if (isHost && p.id !== room.narratorId) li.appendChild(button('Make narrator', function () { MPNet.send({ type: 'setNarrator', playerId: p.id }); }, 'btn small'));
+      if (isHost && p.id !== you) li.appendChild(button('Remove', function () { MPNet.send({ type: 'kick', playerId: p.id }); }, 'btn small'));
+      plist.appendChild(li);
+    });
+    root.appendChild(plist);
+
+    root.appendChild(h('h3', null, 'Game setup'));
+    var setup = h('div', 'mp-setup');
+    if (isHost) {
+      setup.appendChild(field('Narrator', select([[true, 'Narrates and also plays roles'], [false, 'Narrator only']], room.setup.narratorPlays, function (v) {
+        MPNet.send({ type: 'setup', setup: { narratorPlays: v === 'true' } });
+      })));
+      setup.appendChild(field('Who makes story choices', select(Object.keys(CHOOSER_LABEL).map(function (k) { return [k, CHOOSER_LABEL[k]]; }), room.setup.chooser, function (v) {
+        MPNet.send({ type: 'setup', setup: { chooser: v } });
+      })));
+      setup.appendChild(field('Role assignment', select([['pick', 'Players pick their roles'], ['random', 'Randomize roles']], room.setup.assignMode, function (v) {
+        MPNet.send({ type: 'setup', setup: { assignMode: v } });
+      })));
+    } else {
+      setup.appendChild(h('p', 'plain', (room.setup.narratorPlays ? 'The narrator also plays roles.' : 'The narrator only narrates.')));
+      setup.appendChild(h('p', 'plain', 'Choices: ' + CHOOSER_LABEL[room.setup.chooser] + '.'));
+      setup.appendChild(h('p', 'plain', 'Roles: ' + (room.setup.assignMode === 'pick' ? 'players pick their own.' : 'assigned randomly by the host.')));
+    }
+    root.appendChild(setup);
+
+    root.appendChild(h('h3', null, 'Roles'));
+    var hint = room.setup.assignMode === 'pick'
+      ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Unclaimed roles are read by the narrator.'
+      : 'The host randomizes roles. Each player gets up to ' + cap + '.';
+    root.appendChild(h('p', 'mp-hint', hint));
+    if (isHost) {
+      var bar = h('div', 'mp-actions');
+      bar.appendChild(button('Randomize all roles', function () { MPNet.send({ type: 'randomize', all: true }); }, 'btn small'));
+      if (room.setup.assignMode === 'pick') bar.appendChild(button('Randomize the unclaimed', function () { MPNet.send({ type: 'randomize' }); }, 'btn small'));
+      root.appendChild(bar);
+    }
+
+    var grid = h('ul', 'mp-roles');
+    roles.forEach(function (r) {
+      var ownerId = room.assignments[r.id];
+      var li = h('li', ownerId === you ? 'mine' : '');
+      li.appendChild(h('div', 'mp-rname', r.name));
+      li.appendChild(h('div', 'mp-rmeta', roleBio(r.id) + ' · ' + r.lines + (r.lines === 1 ? ' line' : ' lines')));
+      li.appendChild(h('div', 'mp-rowner', ownerId ? (byId[ownerId] ? byId[ownerId].name : '?') : 'Narrator reads'));
+      if (room.setup.assignMode === 'pick') {
+        if (!ownerId && inPool && mine.length < cap) li.appendChild(button('Claim', function () { MPNet.send({ type: 'claim', role: r.id }); }, 'btn small'));
+        if (ownerId === you || (isHost && ownerId)) li.appendChild(button('Release', function () { MPNet.send({ type: 'release', role: r.id }); }, 'btn small'));
+      } else if (isHost && ownerId) {
+        li.appendChild(button('Release', function () { MPNet.send({ type: 'release', role: r.id }); }, 'btn small'));
+      }
+      grid.appendChild(li);
+    });
+    root.appendChild(grid);
+
+    var summary = mine.length ? 'You will play: ' + mine.map(function (r) { return r.name; }).join(', ') + '.' : 'You have no roles yet.';
+    if (you === room.narratorId) summary += ' You are the narrator and run the story.';
+    root.appendChild(h('p', 'plain', summary));
+
+    var go = h('div', 'stack');
+    if (isHost) {
+      var waiting = room.players.filter(function (p) { return p.id !== room.hostId && !(p.ready && p.connected); });
+      var unclaimed = roles.filter(function (r) { return !room.assignments[r.id]; }).length;
+      var why = room.players.length < 2 ? 'Waiting for more players.'
+        : waiting.length ? 'Waiting for: ' + waiting.map(function (p) { return p.name; }).join(', ') + '.'
+          : (unclaimed ? unclaimed + ' unclaimed role' + (unclaimed === 1 ? '' : 's') + ' will be read by the narrator.' : 'Everyone is ready.');
+      go.appendChild(h('p', 'mp-hint', why));
+      var start = button('Start the game', function () { MPNet.send({ type: 'start' }); });
+      start.disabled = room.players.length < 2 || waiting.length > 0;
+      go.appendChild(start);
+    } else {
+      var me = byId[you];
+      go.appendChild(button(me && me.ready ? 'Ready (tap to undo)' : 'I am ready', function () { MPNet.send({ type: 'ready', ready: !(me && me.ready) }); }));
+    }
+    go.appendChild(button('Leave room', backToTitle));
+    root.appendChild(go);
+    show();
+  }
+
+  function field(label, control) {
+    var l = h('label', 'mp-field', label);
+    l.appendChild(control);
+    return l;
+  }
+
+  function select(options, current, onChange) {
+    var s = h('select');
+    options.forEach(function (o) {
+      var opt = h('option', null, o[1]);
+      opt.value = String(o[0]);
+      if (String(o[0]) === String(current)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    s.addEventListener('change', function () { onChange(s.value); });
+    return s;
+  }
+
+  var MPLobby = {
+    open: function (opts) {
+      show();
+      renderMessage('Multiplayer', 'Connecting to the game server...', false);
+      MPNet.open().then(function () { renderEntry(opts); }, renderNoServer);
+    },
+
+    resume: function () {
+      show();
+      renderMessage('Multiplayer', 'Reconnecting to your game...', false);
+      MPNet.open().then(function () { MPNet.rejoin(); }, renderNoServer);
+    },
+
+    leave: function () {
+      MPNarrator.stop();
+      MPNet.close();
+    }
+  };
+
+  MPNet.listen(function (msg) {
+    var shown = !root.classList.contains('hidden');
+    if (msg.type === 'room' && msg.room.phase === 'lobby') renderLobby(msg.room, msg.you);
+    else if (msg.type === 'error' && shown) {
+      var err = root.querySelector('.mp-error') || h('p', 'mp-error');
+      err.textContent = msg.message;
+      err.setAttribute('role', 'alert');
+      if (!err.parentNode) root.insertBefore(err, root.children[2] || null);
+    } else if (msg.type === 'gone') {
+      MPNet.open().then(function () { renderEntry({ message: 'That game is no longer available.' }); }, renderNoServer);
+    }
+  });
+
+  window.MPLobby = MPLobby;
+})();

@@ -1,0 +1,47 @@
+flowchart TD
+  JM_arrive["<b>JM_arrive</b><br/>Hope Street shelter, Washington Street<br/>Hope Street occupies a former warehouse with bars on the ..."]
+  JM_pushed("<b>JM_pushed</b><br/>Hope Street shelter, Washington Street<br/>You work down the rows, reading faces. Some men look away...")
+  JM_found["<b>JM_found</b><br/>Hope Street shelter, Washington Street<br/>The volunteer points without a word to the far wall. 'Las..."]
+  JM_calm("<b>JM_calm</b><br/>Hope Street shelter, Washington Street<br/>You crouch until your eyes are level with his. 'I'm Beth....")
+  JM_neutral["<b>JM_neutral</b><br/>Hope Street shelter, Washington Street<br/>Jimmy sits up so fast the cot shrieks. His eyes dart to y..."]
+  JM_snap["<b>JM_snap</b><br/>Hope Street shelter, Washington Street<br/>Jimmy comes off the cot like something springing from a t..."]
+  JM_flee("<b>JM_flee</b><br/>Hope Street shelter, Washington Street<br/>You step back, palms out. Jimmy stares at you with wild, ...")
+  F1["<b>F1</b><br/>Hope Street shelter, Washington Street<br/>He charges. A cot goes over. His shoulder is the size of ..."]
+  F2["<b>F2</b><br/>Hope Street shelter, Washington Street<br/>He is stronger than you thought. His free hand clamps ont..."]
+  F3["<b>F3</b><br/>Hope Street shelter, Washington Street<br/>You are tangled on the floor, his arm across your throat ..."]
+  F_route{{"F_route<br/>ROUTE"}}
+  F_win("<b>F_win</b><br/>Hope Street shelter, Washington Street<br/>Your voice reaches him in pieces. 'Jimmy. Rebecca's Beth....")
+  F_lose(["<b>F_lose</b><br/>It turns on a single bad second. Your elbow is where it s..."])
+  JM_arrive -->|"Ask the volunteer at the desk, politely."| JM_found
+  JM_arrive -->|"Push through the dormitory, scanning faces."| JM_pushed
+  JM_pushed -->|"Continue"| JM_found
+  JM_found -->|"Crouch to his level. Say your name softly. [if !shelter_noise && !jimmy_bad_night;]"| JM_calm
+  JM_found -->|"Crouch to his level. Say your name softly. [if shelter_noise jimmy_bad_night;]"| JM_neutral
+  JM_found -->|"Touch his shoulder. Ask if he is Jimmy."| JM_neutral
+  JM_found -->|"Stand over him. 'Up. We need to talk.'"| JM_snap
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
+  JM_calm -->|"Continue"| x_H_loop
+  JM_neutral -->|"Soften your voice. Promise you will not tak..."| JM_calm
+  JM_neutral -->|"Press him. 'I need answers, Jimmy.'"| JM_snap
+  JM_neutral -->|"Leave him alone."| x_H_loop
+  JM_snap -->|"Stand your ground."| F1
+  JM_snap -->|"Step back with your hands open and let him go."| JM_flee
+  JM_flee -->|"Continue"| x_H_loop
+  F1 -->|"Sidestep, catch his wrist and turn him into..."| F2
+  F1 -->|"Meet him head on."| F2
+  F1 -->|"Reach for your sidearm."| F2
+  F2 -->|"Break the grip with your thumb and drive yo..."| F3
+  F2 -->|"Strike him in the face."| F3
+  F2 -->|"Shout for the volunteers."| F3
+  F3 -->|"Hold him and talk. 'Jimmy. It's Beth. Rebec..."| F_route
+  F3 -->|"Squeeze harder."| F_route
+  F3 -->|"Let go and scramble for the door."| F_route
+  F_route -->|"route if [if fightbad trust = 2]"| F_lose
+  F_route -->|"otherwise"| F_win
+  F_win -->|"Continue"| x_H_loop
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class F_route route
+  class F_lose ending
+  class x_H_loop ext

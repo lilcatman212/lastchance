@@ -1,0 +1,114 @@
+(function () {
+  'use strict';
+
+  function scene(id) {
+    var s = window.GAME.scenes[id];
+    if (!s) throw new Error('Unknown scene: ' + id);
+    return s;
+  }
+
+  var LEADS = [
+    ['lead_josh', 'Josh'], ['lead_richard', 'Richard'], ['lead_amir', 'Amir'], ['lead_janice', 'Janice'],
+    ['lead_jimmy', 'Jimmy'], ['lead_marcus', 'Marcus'], ['lead_plus1', 'Plus 1'], ['lead_mari', 'Mari']
+  ];
+
+  function recap() {
+    var d = State.data;
+    var reg = window.GAME.clues;
+    var total = Object.keys(reg).filter(function (k) { return reg[k].counts; }).length;
+    var done = [];
+    var missed = [];
+    LEADS.forEach(function (l) { (d.flags[l[0]] ? done : missed).push(l[1]); });
+    var lines = ['Recap. You found ' + Conditions.countingClues(d) + ' of ' + total + ' clues that pointed toward the truth.'];
+    lines.push('Followed up with: ' + (done.length ? done.join(', ') : 'no one') + '.');
+    lines.push(missed.length ? 'Never followed up with: ' + missed.join(', ') + '.' : 'You followed every lead.');
+    return lines;
+  }
+
+  function render(s) {
+    var paragraphs = (s.text || [])
+      .filter(function (p) { return typeof p === 'string' || Conditions.check(p.if); })
+      .map(function (p) { return typeof p === 'string' ? { t: p } : { t: p.t, who: p.who }; });
+
+    var choices = (s.choices || []).filter(function (c) { return Conditions.check(c.requires); });
+
+    if (!choices.length && s.next) {
+      choices = [{ label: s.continueLabel || 'Continue', next: s.next }];
+    }
+    if (s.recap) paragraphs = paragraphs.concat(recap().map(function (t) { return { t: t }; }));
+    if (s.end) {
+      choices = [{ label: 'Return to title', action: 'title' }];
+    }
+    if (!choices.length) {
+      choices = [{ label: 'Return to title', action: 'title' }];
+      paragraphs.push({ t: '[Dead end in scene ' + State.data.scene + ']' });
+    }
+
+    var place = typeof s.place === 'function' ? s.place(State.data) : s.place;
+    var who = Stage.speakerFor(State.data.scene);
+    var bg = Stage.bgFor(place);
+    if (Engine.hook) {
+      Engine.hook.scene({
+        id: State.data.scene, place: place, paragraphs: paragraphs, choices: s.prop ? [] : choices, who: who, bg: bg,
+        prop: s.prop || null,
+        proceed: function () { Engine.choose({ next: s.next }); }
+      });
+      return;
+    }
+    UI.showGame();
+    if (s.prop) {
+      UI.showScene({ place: place, paragraphs: paragraphs, choices: [], bg: bg }, Engine.choose);
+      setTimeout(function () {
+        Props.open(s.prop, function () { Engine.choose({ next: s.next }); });
+      }, 300);
+      return;
+    }
+    UI.showScene({ place: place, paragraphs: paragraphs, choices: choices, who: who, bg: bg }, Engine.choose);
+  }
+
+  var Engine = {
+    // Multiplayer sets this to take over rendering; null keeps single player unchanged.
+    hook: null,
+
+    start: function () {
+      State.reset();
+      this.enter('P0_intro');
+    },
+
+    resume: function () {
+      if (!State.load()) return false;
+      this.enter(State.data.scene, true);
+      return true;
+    },
+
+    enter: function (id, replay) {
+      var s = scene(id);
+      State.data.scene = id;
+      if (!replay) State.apply(s.onEnter);
+      State.save();
+      if (s.route) {
+        for (var i = 0; i < s.route.length; i++) {
+          if (Conditions.check(s.route[i].if)) {
+            State.apply(s.route[i].effects);
+            Engine.enter(s.route[i].next);
+            return;
+          }
+        }
+        throw new Error('No route matched in ' + id);
+      }
+      render(s);
+      if (s.end) State.clear();
+    },
+
+    choose: function (c) {
+      State.apply(c.effects);
+      if (c.action === 'title') {
+        if (Engine.hook) Engine.hook.title(); else UI.showTitle();
+        return;
+      }
+      Engine.enter(c.next);
+    }
+  };
+
+  window.Engine = Engine;
+})();

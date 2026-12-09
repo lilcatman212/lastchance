@@ -1,0 +1,74 @@
+flowchart TD
+  A2_start["<b>A2_start</b><br/>Amir's apartment, above a laundromat<br/>The dryers are running when you climb the stairs. The doo..."]
+  A2_calm_route{{"A2_calm_route<br/>ROUTE"}}
+  A2_calm_short("<b>A2_calm_short</b><br/>Amir's apartment, above a laundromat<br/>You lay out what you have, one piece at a time, in a voic...")
+  A2_hostile("<b>A2_hostile</b><br/>Amir's apartment, above a laundromat<br/>'I know what you did,' you say, and watch his face do som...")
+  A2_bluff_route{{"A2_bluff_route<br/>ROUTE"}}
+  A2_bluff_fail("<b>A2_bluff_fail</b><br/>Amir's apartment, above a laundromat<br/>'I have a witness,' you say. 'I have a tape. I have every...")
+  E_confession("<b>E_confession</b><br/>Amir's apartment, above a laundromat<br/>You put the black case on the kitchen table without a wor...")
+  X_accuse["<b>X_accuse</b><br/>Your apartment<br/>You stand in the middle of the kitchen where it happened...."]
+  X_final["<b>X_final</b><br/>Your apartment<br/>You are out of days. The funeral is tomorrow, and the cas..."]
+  X_amir("<b>X_amir</b><br/>Area headquarters<br/>You walk into the station where you made your name and as...")
+  X_amir_route{{"X_amir_route<br/>ROUTE"}}
+  E_justice("<b>E_justice</b><br/>Area headquarters<br/>'I'll get the lab on the case tonight,' Doyle says. 'Now ...")
+  E_walks(["<b>E_walks</b><br/>The killer walks"])
+  E_acc_richard(["<b>E_acc_richard</b><br/>The wrong man"])
+  E_acc_jimmy(["<b>E_acc_jimmy</b><br/>The easy answer"])
+  E_acc_josh(["<b>E_acc_josh</b><br/>The wrong man"])
+  E_acc_janice(["<b>E_acc_janice</b><br/>Grief makes fools"])
+  EP_clinic_news("<b>EP_clinic_news</b><br/>Doyle's car, outside the county jail<br/>A week to the day after Rebecca died, a letter arrived at...")
+  EP_route{{"EP_route<br/>ROUTE"}}
+  END_justice(["<b>END_justice</b><br/>Justice served"])
+  END_confession(["<b>END_confession</b><br/>The confession"])
+  F0_funeral["<b>F0_funeral</b><br/>Your apartment<br/>There is one more thing you can do for Rebecca. You can b..."]
+  F1_invite_call("<b>F1_invite_call</b><br/>Your apartment<br/>He picks up on the fourth ring. His voice is flat and tir...")
+  F1_invite_door("<b>F1_invite_door</b><br/>Amir's apartment, above a laundromat<br/>You climb the stairs and knock. When Amir opens the door ...")
+  F2_service("<b>F2_service</b><br/>The funeral home on Clark Street<br/>It rains. It always rains at funerals, and you hate that ...")
+  F3_door["<b>F3_door</b><br/>Amir's apartment, above a laundromat<br/>You drive there in your funeral black with the wipers goi..."]
+  F3_landlord("<b>F3_landlord</b><br/>Amir's apartment, above a laundromat<br/>The landlord is a bald man in a bathrobe who eats cereal ...")
+  F3_break("<b>F3_break</b><br/>Amir's apartment, above a laundromat<br/>It takes three tries. A detective has no business doing t...")
+  F4_mail("<b>F4_mail</b><br/>Amir's apartment<br/>The apartment is stripped. The bed is bare. The duffel is...")
+  END_fled(["<b>END_fled</b><br/>Gone"])
+  A2_start -->|"Lay it out calmly. Everything you have. Giv..."| A2_calm_route
+  A2_start -->|"Hit him with everything. 'I know what you d..."| A2_hostile
+  A2_start -->|"Bluff. Tell him you have proof you don't have."| A2_bluff_route
+  A2_calm_route -->|"route if [if clue C_SYRINGE && counting clues = ...]"| E_confession
+  A2_calm_route -->|"otherwise"| A2_calm_short
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
+  A2_calm_short -->|"Continue"| x_H_loop
+  A2_hostile -->|"Continue"| x_H_loop
+  A2_bluff_route -->|"route if [if a1_t3; clue C_AMIR_SLIP]"| E_confession
+  A2_bluff_route -->|"otherwise"| A2_bluff_fail
+  A2_bluff_fail -->|"Continue"| x_H_loop
+  E_confession -->|"Continue"| EP_clinic_news
+  X_accuse -->|"Amir, her brother."| X_amir
+  X_accuse -->|"Richard, the neighbor."| E_acc_richard
+  X_accuse -->|"Jimmy, her former patient."| E_acc_jimmy
+  X_accuse -->|"Josh, her manager."| E_acc_josh
+  X_accuse -->|"Janice, her mother."| E_acc_janice
+  X_accuse -->|"Not yet. Keep looking."| x_H_loop
+  X_final -->|"Make an accusation."| X_accuse
+  X_final -->|"Bury her. Plan the funeral."| F0_funeral
+  X_amir -->|"Continue"| X_amir_route
+  X_amir_route -->|"route if [if clue C_SYRINGE && counting clues = ...]"| E_justice
+  X_amir_route -->|"otherwise"| E_walks
+  E_justice -->|"Continue"| EP_clinic_news
+  EP_clinic_news -->|"Continue"| EP_route
+  EP_route -->|"route if [if confessed]"| END_confession
+  EP_route -->|"otherwise"| END_justice
+  F0_funeral -->|"Call him."| F1_invite_call
+  F0_funeral -->|"Go to his door and ask in person."| F1_invite_door
+  F1_invite_call -->|"Continue"| F2_service
+  F1_invite_door -->|"Continue"| F2_service
+  F2_service -->|"Continue"| F3_door
+  F3_door -->|"Find the landlord."| F3_landlord
+  F3_door -->|"Put your shoulder to the door."| F3_break
+  F3_landlord -->|"Continue"| F4_mail
+  F3_break -->|"Continue"| F4_mail
+  F4_mail -->|"Continue"| END_fled
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class A2_calm_route,A2_bluff_route,X_amir_route,EP_route route
+  class E_walks,E_acc_richard,E_acc_jimmy,E_acc_josh,E_acc_janice,END_justice,END_confession,END_fled ending
+  class x_H_loop ext

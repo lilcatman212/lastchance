@@ -1,0 +1,38 @@
+flowchart TD
+  T_charged("<b>T_charged</b><br/>Interview room 2, downtown<br/>Doyle doesn't look at you when he reads it out. Two count...")
+  T_lockup["<b>T_lockup</b><br/>County lockup<br/>Concrete, bleach, and the smell of other people's fear. Y..."]
+  T_sully_calm("<b>T_sully_calm</b><br/>County lockup<br/>Sully takes the sandwich and eats it in three bites. Some...")
+  T_sully_neutral("<b>T_sully_neutral</b><br/>County lockup<br/>You say nothing, and Sully fills the quiet the way people...")
+  T_sully_cold("<b>T_sully_cold</b><br/>County lockup<br/>Sully's smile goes thin. 'Sure, Detective.' He rolls over...")
+  T_trial1["<b>T_trial1</b><br/>The criminal courthouse<br/>The trial moves fast. The State's Attorney wants it finis..."]
+  T_trial2["<b>T_trial2</b><br/>The criminal courthouse<br/>Moss lifts a lab report. 'Hair fibers, skin cells, and a ..."]
+  T_trial3["<b>T_trial3</b><br/>The criminal courthouse<br/>The courtroom smells of floor wax and wet wool. Moss rest..."]
+  T_verdict{{"T_verdict<br/>ROUTE"}}
+  T_free("<b>T_free</b><br/>The criminal courthouse<br/>'Not guilty.'")
+  T_guilty(["<b>T_guilty</b><br/>'Guilty on both counts.'"])
+  T_charged -->|"Continue"| T_lockup
+  T_lockup -->|"Tell him you're not here to arrest anybody...."| T_sully_calm
+  T_lockup -->|"Say nothing. Let him talk."| T_sully_neutral
+  T_lockup -->|"Warn him off. 'Keep your mouth shut and you..."| T_sully_cold
+  T_sully_calm -->|"Continue"| T_trial1
+  T_sully_neutral -->|"Continue"| T_trial1
+  T_sully_cold -->|"Continue"| T_trial1
+  T_trial1 -->|"Answer calmly and factually."| T_trial2
+  T_trial1 -->|"Let the grief out. You can't keep it down."| T_trial2
+  T_trial1 -->|"Say nothing. Stare her down."| T_trial2
+  T_trial2 -->|"Lay out your alibi."| T_trial3
+  T_trial2 -->|"Pick apart the State's evidence."| T_trial3
+  T_trial2 -->|"Accuse the investigators of rushing."| T_trial3
+  T_trial3 -->|"Call Marcus Hale to speak to your character. [if has_friend]"| T_verdict
+  T_trial3 -->|"Let your lawyer close for you. [if lawyer]"| T_verdict
+  T_trial3 -->|"Speak for yourself."| T_verdict
+  T_verdict -->|"route if [if d.suspicion = config.guiltyAt;]"| T_guilty
+  T_verdict -->|"otherwise"| T_free
+  x_S2_hub[/"to S2_hub<br/>Phase 2"/]
+  T_free -->|"Continue"| x_S2_hub
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class T_verdict route
+  class T_guilty ending
+  class x_S2_hub ext

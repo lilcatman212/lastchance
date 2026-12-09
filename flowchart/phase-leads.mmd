@@ -1,0 +1,92 @@
+flowchart TD
+  L_josh["<b>L_josh</b><br/>St. Anne's Memorial, ER<br/>St. Anne's smells like floor cleaner and burned coffee. R..."]
+  L_josh_calm("<b>L_josh_calm</b><br/>St. Anne's Memorial, ER<br/>His face crumples before he can stop it. He pulls you int...")
+  L_josh_neutral("<b>L_josh_neutral</b><br/>St. Anne's Memorial, ER<br/>Josh folds his arms. 'Close to who? She was close to ever...")
+  L_josh_hostile("<b>L_josh_hostile</b><br/>St. Anne's Memorial, ER<br/>Josh looks at the badge, then at you. His jaw sets.")
+  L_find_shelter("<b>L_find_shelter</b><br/>Your kitchen table<br/>You spend the morning on the phone, working the numbers t...")
+  L_marcus("<b>L_marcus</b><br/>A booth at a diner on Halsted<br/>Marcus is already in the back booth at six in the morning...")
+  L_richard["<b>L_richard</b><br/>Richard's apartment, across the court...<br/>For two years the man across the courtyard has watched yo..."]
+  L_richard_calm("<b>L_richard_calm</b><br/>Richard's apartment, across the court...<br/>He eyes you for a long moment, then steps back. 'Wipe you...")
+  L_richard_neutral("<b>L_richard_neutral</b><br/>Richard's apartment, across the court...<br/>Richard lets you into the hall but not further. 'At my de...")
+  L_richard_forum["<b>L_richard_forum</b><br/>Richard's apartment, across the court...<br/>'ProfessorX,' you say."]
+  L_richard_hostile("<b>L_richard_hostile</b><br/>Richard's apartment, across the court...<br/>Richard's face closes like a fist. 'Get off my landing.'")
+  L_janice("<b>L_janice</b><br/>Janice's brownstone, Rogers Park<br/>Janice's brownstone is warm and silent and smells of lave...")
+  J_menu["<b>J_menu</b><br/>Janice's brownstone, Rogers Park<br/>Janice rests her thin hands on the cover of the photo alb..."]
+  J_leave("<b>J_leave</b><br/>Janice's brownstone, Rogers Park<br/>You kiss her on the forehead. Janice pats your hand and s...")
+  J_route{{"J_route<br/>ROUTE"}}
+  J_f1("<b>J_f1</b><br/>Janice's brownstone, Rogers Park<br/>You open the album. Janice takes your hand and pats it wi...")
+  J_f2("<b>J_f2</b><br/>Janice's brownstone, Rogers Park<br/>She is calmer now. She turns the pages herself, tapping t...")
+  J_f3("<b>J_f3</b><br/>Janice's brownstone, Rogers Park<br/>She stops at a photograph of a tall man in a pressed shir...")
+  J_f4["<b>J_f4</b><br/>Janice's brownstone, Rogers Park<br/>Janice sets the album aside and looks at the door. 'Is Re..."]
+  J_f4_truth("<b>J_f4_truth</b><br/>Janice's brownstone, Rogers Park<br/>You tell her. Her face folds in on itself, and she makes ...")
+  J_f4_lie("<b>J_f4_lie</b><br/>Janice's brownstone, Rogers Park<br/>'Soon,' you say. 'She's running late.'")
+  J_truth("<b>J_truth</b><br/>Janice's brownstone, Rogers Park<br/>You tell her as gently as you know how. Janice goes very ...")
+  J_press("<b>J_press</b><br/>Janice's brownstone, Rogers Park<br/>Janice shrinks back into the cushions. 'I don't know. I d...")
+  L_plus1["<b>L_plus1</b><br/>Plus 1, downtown<br/>Plus 1 has been a bar since before Prohibition ended and ..."]
+  L_plus1_calm["<b>L_plus1_calm</b><br/>Plus 1, downtown<br/>Walt slides the glass over without a word. Tony drags a s..."]
+  L_plus1_tape_close("<b>L_plus1_tape_close</b><br/>Plus 1, back office<br/>Walt's back office has a VCR the size of a suitcase and a...")
+  L_plus1_tape_loose("<b>L_plus1_tape_loose</b><br/>Plus 1, back office<br/>Walt runs you through the highlights. Amir at the bar, Am...")
+  L_plus1_neutral("<b>L_plus1_neutral</b><br/>Plus 1, downtown<br/>The badge does what it always does. Conversation stops, t...")
+  L_plus1_hostile("<b>L_plus1_hostile</b><br/>Plus 1, downtown<br/>The room goes dead quiet. Walt sets the glass down very c...")
+  L_mari["<b>L_mari</b><br/>The diner across from Plus 1<br/>The diner is all vinyl and fluorescent light and the smel..."]
+  L_mari_calm("<b>L_mari_calm</b><br/>The diner across from Plus 1<br/>Mari looks at you for a long time, then at the cigarette ...")
+  L_mari_neutral("<b>L_mari_neutral</b><br/>The diner across from Plus 1<br/>Mari takes a drag and shrugs. 'Yeah, I talked to a guy ou...")
+  L_mari_hostile("<b>L_mari_hostile</b><br/>The diner across from Plus 1<br/>Mari flicks the cigarette at your feet. 'I don't owe you ...")
+  L_josh -->|"Tell him you're not here as a cop. You're h..."| L_josh_calm
+  L_josh -->|"Ask him plainly who Rebecca was close to."| L_josh_neutral
+  L_josh -->|"Flash your badge. 'You will answer my quest..."| L_josh_hostile
+  x_H_loop[/"to H_loop<br/>Phase 4"/]
+  L_josh_calm -->|"Continue"| x_H_loop
+  L_josh_neutral -->|"Continue"| x_H_loop
+  L_josh_hostile -->|"Continue"| x_H_loop
+  L_find_shelter -->|"Continue"| x_H_loop
+  L_marcus -->|"Continue"| x_H_loop
+  L_richard -->|"Tell him you aren't here to arrest anyone. ..."| L_richard_calm
+  L_richard -->|"Ask him where he was last night."| L_richard_neutral
+  L_richard -->|"Confront him with the chat room. [if tip_richard_forum]"| L_richard_forum
+  L_richard -->|"Accuse him. 'You hated us. Where were you?'"| L_richard_hostile
+  L_richard_calm -->|"Continue"| x_H_loop
+  L_richard_neutral -->|"Continue"| x_H_loop
+  L_richard_forum -->|"Ease off. Tell him what you really came to ..."| L_richard_calm
+  L_richard_forum -->|"Keep pushing. 'You still wished her harm.'"| L_richard_hostile
+  L_richard_hostile -->|"Continue"| x_H_loop
+  L_janice -->|"Sit beside her."| J_menu
+  J_menu -->|"Open the photo album with her. [if NOT j1]"| J_route
+  J_menu -->|"Turn the page. [if j1; NOT j4]"| J_route
+  J_menu -->|"Tell her gently that Rebecca is gone. [if NOT j_truth]"| J_truth
+  J_menu -->|"Press her. 'Mom, think. Who came to see Reb... [if NOT j_press]"| J_press
+  J_menu -->|"Say goodbye and leave."| J_leave
+  J_leave -->|"Continue"| x_H_loop
+  J_route -->|"route if [if NOT j1]"| J_f1
+  J_route -->|"route if [if NOT j2]"| J_f2
+  J_route -->|"route if [if NOT j3]"| J_f3
+  J_route -->|"otherwise"| J_f4
+  J_f1 -->|"Continue"| J_menu
+  J_f2 -->|"Continue"| J_menu
+  J_f3 -->|"Continue"| J_menu
+  J_f4 -->|"Tell her the truth, softly. [if NOT j_truth]"| J_f4_truth
+  J_f4 -->|"Tell her Rebecca will come soon."| J_f4_lie
+  J_f4_truth -->|"Continue"| J_menu
+  J_f4_lie -->|"Continue"| J_menu
+  J_truth -->|"Continue"| J_menu
+  J_press -->|"Continue"| J_menu
+  L_plus1 -->|"Order a ginger ale and ask like a neighbor."| L_plus1_calm
+  L_plus1 -->|"Show your badge. Ask about Sunday night."| L_plus1_neutral
+  L_plus1 -->|"Slap the bar. 'Somebody here knows something.'"| L_plus1_hostile
+  L_plus1_calm -->|"Watch the tape closely, frame by frame."| L_plus1_tape_close
+  L_plus1_calm -->|"Take Walt's word for it. Amir was here."| L_plus1_tape_loose
+  L_plus1_tape_close -->|"Continue"| x_H_loop
+  L_plus1_tape_loose -->|"Continue"| x_H_loop
+  L_plus1_neutral -->|"Continue"| x_H_loop
+  L_plus1_hostile -->|"Continue"| x_H_loop
+  L_mari -->|"Tell her you aren't police. You're a widow ..."| L_mari_calm
+  L_mari -->|"Show your badge. Keep it brief."| L_mari_neutral
+  L_mari -->|"Block her path. 'You were with Amir Sunday ..."| L_mari_hostile
+  L_mari_calm -->|"Continue"| x_H_loop
+  L_mari_neutral -->|"Continue"| x_H_loop
+  L_mari_hostile -->|"Continue"| x_H_loop
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class J_route route
+  class x_H_loop ext

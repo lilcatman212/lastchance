@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage review</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  body { padding: 0.75rem; }
+  .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+  .sheet .play { display: block !important; }
+  .sheet .stage { margin: 0; aspect-ratio: 16 / 10; max-height: none; }
+  .cap { font: 0.7rem "Courier New", monospace; color: #8d8a82; margin: 0.15rem 0 0; }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet"></div>
+<script>
+  var shots = [
+    ['josh', 'hospital_er', 'right', "You're Beth. You can't be back here. I'm sorry."],
+    ['richard', 'richard_apartment', 'right', 'Detective. Come to arrest me over a text message?'],
+    ['amir', 'amir_apartment', 'right', 'Beth. You don\'t just drop by. What\'s going on?'],
+    ['amir', 'amir_depot', 'left', 'Rebecca\'s dead, Amir.'],
+    ['janice', 'janice_brownstone', 'right', 'Oh. Hello, dear. Is it Sunday dinner?'],
+    ['jimmy', 'shelter', 'right', 'Are you from the hospital? I\'m not going back.'],
+    ['mari', 'diner_alley', 'right', 'I\'m on my break.'],
+    ['marcus', 'diner', 'right', 'Not a word to Doyle. I had a guy at the lab run it.'],
+    ['doyle', 'interview_room', 'right', 'Walk me through it again.'],
+    ['sully', 'lockup', 'right', 'Cops don\'t last long in here.'],
+    ['walt', 'bar_plus1', 'right', 'Out.'],
+    ['doyle', 'police_hq', 'right', 'Beth, I need you to come downtown.']
+  ];
+  var host = document.getElementById('sheet');
+  shots.forEach(function (s) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML =
+      '<div class="play has-char"><div class="stage">' +
+      '<img id="stage-bg" src="backdrops/' + s[1] + '.png" alt="">' +
+      '<img id="stage-char" src="portraits/' + s[0] + '.png" alt="' + s[0] + '">' +
+      '<div class="bubble ' + s[2] + '"><div class="bubble-name">' + s[0] + '</div>' + s[3] + '</div>' +
+      '</div></div><p class="cap">' + s[0] + ' / ' + s[1] + '</p>';
+    host.appendChild(wrap);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+flowchart TD
+  P0_intro["<b>P0_intro</b><br/>The squad room<br/>Sunday, November 26, 2006. Nine years of coffee rings hav..."]
+  P0_celebrate("<b>P0_celebrate</b><br/>The break room<br/>Thirty people squeeze into a room built for ten. Someone ...")
+  P0_leave("<b>P0_leave</b><br/>The loading dock<br/>You tape the box shut, lift it onto your hip, and take th...")
+  P0_intro -->|"Stay for the party."| P0_celebrate
+  P0_intro -->|"Slip out the back with your box."| P0_leave
+  x_D1_scene[/"to D1_scene<br/>Phase 1"/]
+  P0_celebrate -->|"Continue"| x_D1_scene
+  P0_leave -->|"Continue"| x_D1_scene
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class x_D1_scene ext

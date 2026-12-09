@@ -1,0 +1,459 @@
+#!/usr/bin/env node
+'use strict';
+
+// Serves the game and runs multiplayer rooms over WebSocket. The narrator's browser runs the story engine;
+// this server keeps the lobby, role assignments, script cursor, votes and a snapshot for rejoining.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const vm = require('vm');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+const QRCode = require('qrcode');
+const MPRoles = require('../js/mp/roles.js');
+
+const ROOT = path.join(__dirname, '..');
+const PORT = Number(process.env.PORT) || 3000;
+const ROOMS_DIR = process.env.ROOMS_DIR || path.join(__dirname, 'rooms');
+const REASSIGN_LOG = path.join(__dirname, 'reassign-log.jsonl');
+const STATIC_DIRS = ['css', 'js', 'data', 'assets'];
+const MAX_PLAYERS = 12;
+const ROOM_TTL_MS = 24 * 3600 * 1000;
+const CHOOSERS = ['narrator', 'vote', 'beth'];
+const ASSIGN_MODES = ['pick', 'random'];
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
+};
+
+const ctx = { window: {} };
+ctx.window.GAME = {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'data', 'roles.js'), 'utf8'), ctx);
+const ROLES = ctx.window.GAME.roles;
+const ROLE_IDS = ROLES.map(r => r.id);
+
+function lanAddress() {
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const n of nets[name]) if (n.family === 'IPv4' && !n.internal) return n.address;
+  }
+  return 'localhost';
+}
+const LAN_URL = 'http://' + lanAddress() + ':' + PORT;
+
+// The address players should open: the one this request used, unless that is only reachable from this computer.
+function baseUrl(req) {
+  const host = req.headers.host || '';
+  if (!host || /^(localhost|127\.|\[::1\])/.test(host)) return LAN_URL;
+  return (req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http') + '://' + host;
+}
+
+function clientIp(req) {
+  return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+}
+
+const MAX_ROOMS = 200;
+const CREATES_PER_HOUR = 10;
+const createLog = new Map();
+
+function mayCreate(ip) {
+  const now = Date.now();
+  const recent = (createLog.get(ip) || []).filter(t => now - t < 3600 * 1000);
+  if (recent.length >= CREATES_PER_HOUR) return false;
+  recent.push(now);
+  createLog.set(ip, recent);
+  return true;
+}
+
+/* ---------- static files and QR ---------- */
+
+function serveStatic(req, res, pathname) {
+  let rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  const top = rel.split('/')[0];
+  if (rel !== 'index.html' && STATIC_DIRS.indexOf(top) === -1) { res.writeHead(404); res.end('Not found'); return; }
+  const file = path.normalize(path.join(ROOT, rel));
+  if (file !== path.join(ROOT, 'index.html') && !file.startsWith(path.join(ROOT, top) + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
+  if (url.pathname === '/qr') {
+    const text = url.searchParams.get('text') || '';
+    if (!/^https?:\/\/[\w.\-:/?=&]{1,200}$/.test(text)) { res.writeHead(400); res.end('Bad text'); return; }
+    QRCode.toString(text, { type: 'svg', margin: 1 }, (err, svg) => {
+      if (err) { res.writeHead(500); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      res.end(svg);
+    });
+    return;
+  }
+  serveStatic(req, res, url.pathname);
+});
+
+/* ---------- rooms ---------- */
+
+const rooms = new Map();
+const sockets = new Map(); // "CODE:playerId" -> ws
+const saveTimers = new Map();
+
+function newCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 4; i++) c += letters[crypto.randomInt(letters.length)];
+    if (!rooms.has(c)) return c;
+  }
+}
+
+function newPlayer(name) {
+  return { id: crypto.randomBytes(4).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name, ready: false, connected: true };
+}
+
+function cleanName(raw) {
+  const n = String(raw || '').replace(/[^\p{L}\p{N} '\-]/gu, '').trim().slice(0, 20);
+  return n;
+}
+
+function poolOf(room) {
+  return MPRoles.pool(room.players, room.narratorId, room.setup.narratorPlays);
+}
+
+function pruneAssignments(room) {
+  const ids = new Set(poolOf(room).map(p => p.id));
+  Object.keys(room.assignments).forEach(r => { if (!ids.has(room.assignments[r])) delete room.assignments[r]; });
+}
+
+function publicRoom(room) {
+  const narrator = room.players.find(p => p.id === room.narratorId);
+  return {
+    code: room.code, phase: room.phase, hostId: room.hostId, narratorId: room.narratorId, setup: room.setup,
+    assignments: room.assignments, scene: room.scene, state: room.state,
+    paused: room.phase === 'play' && !(narrator && narrator.connected),
+    players: room.players.map(p => ({ id: p.id, name: p.name, ready: p.ready, connected: p.connected }))
+  };
+}
+
+function send(ws, msg) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
+}
+
+function broadcast(room) {
+  room.updated = Date.now();
+  const view = publicRoom(room);
+  room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: view, you: p.id }));
+  scheduleSave(room);
+}
+
+function scheduleSave(room) {
+  if (saveTimers.has(room.code)) return;
+  saveTimers.set(room.code, setTimeout(() => {
+    saveTimers.delete(room.code);
+    fs.mkdir(ROOMS_DIR, { recursive: true }, () => {
+      fs.writeFile(path.join(ROOMS_DIR, room.code + '.json'), JSON.stringify(room), () => {});
+    });
+  }, 300));
+}
+
+function loadRooms() {
+  if (!fs.existsSync(ROOMS_DIR)) return;
+  fs.readdirSync(ROOMS_DIR).forEach(f => {
+    const file = path.join(ROOMS_DIR, f);
+    try {
+      const room = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (Date.now() - room.updated > ROOM_TTL_MS) { fs.unlinkSync(file); return; }
+      room.players.forEach(p => { p.connected = false; });
+      rooms.set(room.code, room);
+    } catch (e) { /* skip unreadable room file */ }
+  });
+}
+
+function ownerOfBeat(room, beat) {
+  return MPRoles.owner(room.assignments, beat.who, room.narratorId);
+}
+
+function bethId(room) {
+  return MPRoles.owner(room.assignments, 'beth', room.narratorId);
+}
+
+function chosenFor(room, index) {
+  room.scene.chosen = index;
+  send(sockets.get(room.code + ':' + room.narratorId), { type: 'chosen', seq: room.scene.seq, index });
+}
+
+function tallyVotes(room) {
+  const s = room.scene;
+  const voters = room.players.filter(p => p.connected);
+  if (!voters.every(p => s.votes[p.id] !== undefined)) return;
+  const counts = s.choices.map(() => 0);
+  voters.forEach(p => { counts[s.votes[p.id]] += 1; });
+  const top = Math.max.apply(null, counts);
+  const winners = counts.reduce((acc, n, i) => (n === top ? acc.concat(i) : acc), []);
+  if (winners.length === 1) chosenFor(room, winners[0]);
+}
+
+function sanitizeScene(m) {
+  if (!m || typeof m.id !== 'string' || !Array.isArray(m.beats) || !Array.isArray(m.choices)) return null;
+  if (m.beats.length > 500 || m.choices.length > 20) return null;
+  const beats = m.beats.map(b => {
+    const out = { type: b.type === 'say' ? 'say' : 'narr', text: String(b.text || '').slice(0, 4000) };
+    if (b.who) out.who = String(b.who).slice(0, 20);
+    return out;
+  });
+  const choices = m.choices.map(c => ({ label: String(c.label || '').slice(0, 500) }));
+  const prop = m.prop && typeof m.prop.type === 'string'
+    ? { type: m.prop.type.slice(0, 20), label: String(m.prop.label || '').slice(0, 80) } : null;
+  return {
+    id: m.id.slice(0, 60), place: String(m.place || '').slice(0, 120), bg: m.bg ? String(m.bg).slice(0, 60) : null,
+    clock: String(m.clock || '').slice(0, 60), beats, choices, prop
+  };
+}
+
+function handle(ws, msg) {
+  const c = ws.ctx;
+
+  if (msg.type === 'create') {
+    const name = cleanName(msg.name);
+    if (!name) return send(ws, { type: 'error', message: 'Enter a name first.' });
+    if (rooms.size >= MAX_ROOMS || !mayCreate(ws.ip)) return send(ws, { type: 'error', message: 'Too many rooms right now. Try again later.' });
+    const code = newCode();
+    const p = newPlayer(name);
+    const room = {
+      code, created: Date.now(), updated: Date.now(), phase: 'lobby', hostId: p.id, narratorId: p.id,
+      setup: { narratorPlays: true, chooser: 'narrator', assignMode: 'pick' },
+      players: [p], assignments: {}, scene: null, state: null
+    };
+    rooms.set(code, room);
+    return attach(ws, room, p);
+  }
+
+  if (msg.type === 'join') {
+    const room = rooms.get(String(msg.code || '').toUpperCase());
+    const name = cleanName(msg.name);
+    if (!room) return send(ws, { type: 'error', message: 'No room with that code.' });
+    if (!name) return send(ws, { type: 'error', message: 'Enter a name first.' });
+    if (room.phase !== 'lobby') return send(ws, { type: 'error', message: 'That game has already started. Use Continue on the title screen to rejoin.' });
+    if (room.players.length >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'That room is full.' });
+    if (room.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return send(ws, { type: 'error', message: 'That name is taken in this room.' });
+    const p = newPlayer(name);
+    room.players.push(p);
+    return attach(ws, room, p);
+  }
+
+  if (msg.type === 'rejoin') {
+    const room = rooms.get(String(msg.code || '').toUpperCase());
+    const p = room && room.players.find(x => typeof msg.token === 'string' && x.token === msg.token);
+    if (!p) return send(ws, { type: 'gone' });
+    return attach(ws, room, p);
+  }
+
+  if (!c) return send(ws, { type: 'error', message: 'Join a room first.' });
+  const room = c.room;
+  const me = c.player;
+  const isHost = me.id === room.hostId;
+  const isNarrator = me.id === room.narratorId;
+
+  if (room.phase === 'lobby') {
+    switch (msg.type) {
+      case 'ready':
+        me.ready = !!msg.ready;
+        break;
+      case 'claim': {
+        if (room.setup.assignMode !== 'pick' || ROLE_IDS.indexOf(msg.role) === -1) return;
+        const pool = poolOf(room);
+        if (!pool.some(p => p.id === me.id) || room.assignments[msg.role]) return;
+        const held = Object.keys(room.assignments).filter(r => room.assignments[r] === me.id).length;
+        if (held >= MPRoles.cap(ROLES.length, pool.length)) return send(ws, { type: 'error', message: 'You already hold your share of roles. Release one first.' });
+        room.assignments[msg.role] = me.id;
+        break;
+      }
+      case 'release':
+        if (room.assignments[msg.role] === me.id || (isHost && room.assignments[msg.role])) delete room.assignments[msg.role];
+        break;
+      case 'setup':
+        if (!isHost || !msg.setup) return;
+        if (typeof msg.setup.narratorPlays === 'boolean') room.setup.narratorPlays = msg.setup.narratorPlays;
+        if (CHOOSERS.indexOf(msg.setup.chooser) !== -1) room.setup.chooser = msg.setup.chooser;
+        if (ASSIGN_MODES.indexOf(msg.setup.assignMode) !== -1) room.setup.assignMode = msg.setup.assignMode;
+        pruneAssignments(room);
+        break;
+      case 'setNarrator':
+        if (!isHost || !room.players.some(p => p.id === msg.playerId)) return;
+        room.narratorId = msg.playerId;
+        pruneAssignments(room);
+        break;
+      case 'randomize':
+        if (!isHost) return;
+        room.assignments = MPRoles.assign(poolOf(room), ROLES, { fixed: msg.all ? {} : room.assignments });
+        room.players.forEach(p => { if (p.id !== room.hostId) p.ready = false; });
+        break;
+      case 'kick': {
+        if (!isHost || msg.playerId === me.id) return;
+        const target = room.players.find(p => p.id === msg.playerId);
+        if (!target) return;
+        const ws2 = sockets.get(room.code + ':' + target.id);
+        room.players = room.players.filter(p => p !== target);
+        if (room.narratorId === target.id) room.narratorId = room.hostId;
+        pruneAssignments(room);
+        send(ws2, { type: 'gone' });
+        sockets.delete(room.code + ':' + target.id);
+        if (ws2) ws2.ctx = null;
+        break;
+      }
+      case 'start': {
+        if (!isHost) return;
+        if (room.players.length < 2) return send(ws, { type: 'error', message: 'You need at least two players.' });
+        if (!room.players.every(p => p.id === room.hostId || (p.ready && p.connected))) return send(ws, { type: 'error', message: 'Everyone needs to be connected and ready.' });
+        if (!room.players.find(p => p.id === room.narratorId).connected) return send(ws, { type: 'error', message: 'The narrator is offline.' });
+        room.phase = 'play';
+        room.scene = null;
+        room.state = null;
+        break;
+      }
+      default:
+        return;
+    }
+    return broadcast(room);
+  }
+
+  if (room.phase !== 'play') return;
+  if (('index' in msg && !Number.isInteger(msg.index)) || ('cursor' in msg && !Number.isInteger(msg.cursor))) return;
+  const s = room.scene;
+  const narratorPlayer = room.players.find(p => p.id === room.narratorId);
+  if (!isNarrator && !(narratorPlayer && narratorPlayer.connected)) return;
+
+  switch (msg.type) {
+    case 'scene': {
+      if (!isNarrator) return;
+      const clean = sanitizeScene(msg.scene);
+      if (!clean) return send(ws, { type: 'error', message: 'Bad scene.' });
+      const same = msg.resume && s && s.id === clean.id;
+      room.scene = Object.assign(clean, same
+        ? { seq: s.seq, cursor: s.cursor, chosen: s.chosen, votes: s.votes }
+        : { seq: (s ? s.seq : 0) + 1, cursor: 0, chosen: null, votes: {} });
+      if (msg.state && JSON.stringify(msg.state).length < 300000) room.state = msg.state;
+      break;
+    }
+    case 'advance': {
+      if (!s || msg.seq !== s.seq || msg.cursor !== s.cursor || s.cursor >= s.beats.length) return;
+      if (!isNarrator && ownerOfBeat(room, s.beats[s.cursor]) !== me.id) return;
+      s.cursor += 1;
+      break;
+    }
+    case 'skip':
+      if (!isNarrator || !s || msg.seq !== s.seq) return;
+      s.cursor = s.beats.length;
+      break;
+    case 'reassign': {
+      if (!isNarrator || !s || msg.seq !== s.seq) return;
+      const b = s.beats[msg.index];
+      if (!b || (msg.role !== 'narrator' && ROLE_IDS.indexOf(msg.role) === -1)) return;
+      const entry = { at: new Date().toISOString(), scene: s.id, index: msg.index, text: b.text.slice(0, 120), from: b.who || 'narrator', to: msg.role };
+      console.log('[reassign]', JSON.stringify(entry));
+      fs.appendFile(REASSIGN_LOG, JSON.stringify(entry) + '\n', () => {});
+      if (msg.role === 'narrator' && b.type === 'narr') delete b.who; else b.who = msg.role;
+      break;
+    }
+    case 'vote': {
+      if (!s || msg.seq !== s.seq || s.chosen !== null || s.cursor < s.beats.length) return;
+      if (room.setup.chooser !== 'vote' || s.choices.length < 2 || !s.choices[msg.index]) return;
+      s.votes[me.id] = msg.index;
+      tallyVotes(room);
+      break;
+    }
+    case 'choose': {
+      if (!s || msg.seq !== s.seq || s.chosen !== null || s.cursor < s.beats.length || !s.choices[msg.index]) return;
+      const allowed = isNarrator || (room.setup.chooser === 'beth' && s.choices.length > 1 && bethId(room) === me.id);
+      if (!allowed) return;
+      chosenFor(room, msg.index);
+      break;
+    }
+    case 'ended':
+      if (!isNarrator) return;
+      room.phase = 'ended';
+      room.scene = null;
+      break;
+    default:
+      return;
+  }
+  broadcast(room);
+}
+
+function attach(ws, room, player) {
+  const key = room.code + ':' + player.id;
+  const old = sockets.get(key);
+  if (old && old !== ws) { old.ctx = null; old.close(); }
+  sockets.set(key, ws);
+  ws.ctx = { room, player };
+  player.connected = true;
+  send(ws, { type: 'joined', code: room.code, playerId: player.id, token: player.token, joinUrl: ws.base + '/?room=' + room.code, lanUrl: ws.base });
+  broadcast(room);
+  // A choice made while the narrator was away is delivered now.
+  if (room.phase === 'play' && room.scene && room.scene.chosen !== null && player.id === room.narratorId) {
+    send(ws, { type: 'chosen', seq: room.scene.seq, index: room.scene.chosen });
+  }
+}
+
+/* ---------- websocket ---------- */
+
+const wss = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });
+
+server.on('upgrade', (req, socket, head) => {
+  const url = new URL(req.url, 'http://x');
+  const origin = req.headers.origin;
+  const sameOrigin = !origin || (() => { try { return new URL(origin).host === req.headers.host; } catch (e) { return false; } })();
+  if (url.pathname !== '/ws' || !sameOrigin) { socket.destroy(); return; }
+  wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+});
+
+wss.on('connection', (ws, req) => {
+  ws.ctx = null;
+  ws.base = baseUrl(req);
+  ws.ip = clientIp(req);
+  ws.on('message', data => {
+    let msg;
+    try { msg = JSON.parse(data.toString()); } catch (e) { return; }
+    if (!msg || typeof msg.type !== 'string') return;
+    try { handle(ws, msg); } catch (e) { console.error('handler error', e); }
+  });
+  ws.on('close', () => {
+    const c = ws.ctx;
+    if (!c) return;
+    const key = c.room.code + ':' + c.player.id;
+    if (sockets.get(key) !== ws) return;
+    sockets.delete(key);
+    c.player.connected = false;
+    broadcast(c.room);
+  });
+});
+
+loadRooms();
+
+setInterval(() => {
+  rooms.forEach((room, code) => {
+    if (Date.now() - room.updated > ROOM_TTL_MS) {
+      rooms.delete(code);
+      fs.unlink(path.join(ROOMS_DIR, code + '.json'), () => {});
+    }
+  });
+}, 30 * 60 * 1000).unref();
+
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') console.error('Port ' + PORT + ' is already in use. Try another: PORT=' + (PORT + 1) + ' npm start');
+  else console.error(e);
+  process.exit(1);
+});
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('Last Shift is running.');
+  console.log('  This computer:      http://localhost:' + PORT);
+  console.log('  Other devices:      ' + LAN_URL + '  (must be on the same Wi-Fi network)');
+});
+
+module.exports = { server, rooms };

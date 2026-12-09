@@ -1,0 +1,53 @@
+flowchart TD
+  H_hub["<b>H_hub</b><br/>Your apartment<br/>The case is fresh. The trail is still warm, and every hou..."]
+  H_loop{{"H_loop<br/>ROUTE"}}
+  H_blackberry("<b>H_blackberry</b><br/>The kitchen table<br/>The BlackBerry is still warm from the charger. Her PIN is...")
+  H_computer("<b>H_computer</b><br/>The corner desk<br/>The family computer is a beige tower you have been meanin...")
+  H_syringe("<b>H_syringe</b><br/>The bathroom<br/>Rebecca's insulin lives in a black zip case on the second...")
+  H_shoe("<b>H_shoe</b><br/>The front hall<br/>Rebecca's work shoes sit by the door: white leather, scuf...")
+  H_hub -->|"Pick up Rebecca's BlackBerry from the kitch..."| H_blackberry
+  H_hub -->|"Sit down at the family computer."| H_computer
+  H_hub -->|"The black case in the bathroom cabinet."| H_syringe
+  H_hub -->|"Rebecca's work shoes by the door. [if read_josh_exposure; NOT shoe_examined]"| H_shoe
+  x_L_josh[/"to L_josh<br/>Phase 5"/]
+  H_hub -->|"Visit Josh, Rebecca's manager. [if seen_blackberry; NOT lead_josh; act...]"| x_L_josh
+  x_L_richard[/"to L_richard<br/>Phase 5"/]
+  H_hub -->|"Visit Richard, the neighbor across the cour... [if (seen_blackberry tip_richard_forum)...]"| x_L_richard
+  x_A1_arrive[/"to A1_arrive<br/>Phase 7"/]
+  H_hub -->|"Visit Amir, Rebecca's brother. [if seen_blackberry; NOT lead_amir; act...]"| x_A1_arrive
+  x_R_janice[/"to R_janice<br/>Phase 4b"/]
+  H_hub -->|"Visit Janice, Rebecca's mother. [if seen_blackberry && !lead_janice && ...]"| x_R_janice
+  x_R_find[/"to R_find<br/>Phase 4b"/]
+  H_hub -->|"Track down where Jimmy is staying. [if knows_jimmy && !knows_shelter && !l...]"| x_R_find
+  x_R_jimmy[/"to R_jimmy<br/>Phase 4b"/]
+  H_hub -->|"Visit Jimmy at the shelter. [if knows_shelter && !lead_jimmy && d.a...]"| x_R_jimmy
+  x_R_marcus[/"to R_marcus<br/>Phase 4b"/]
+  H_hub -->|"Meet Marcus about the blood on the shoe. [if has_friend && shoe_examined && !lea...]"| x_R_marcus
+  x_L_plus1[/"to L_plus1<br/>Phase 5"/]
+  H_hub -->|"Visit Plus 1, Amir's bar. [if (amir_pub clue C_SULLY_AMIR) && !le...]"| x_L_plus1
+  x_R_mari[/"to R_mari<br/>Phase 4b"/]
+  H_hub -->|"Find Mari at the diner across from Plus 1. [if knows_mari && !lead_mari && d.actio...]"| x_R_mari
+  x_A2_start[/"to A2_start<br/>Phase 8"/]
+  H_hub -->|"Confront Amir with what you know. [if var cold = amir_cold && (amir_cold_...]"| x_A2_start
+  x_Q0_arrive[/"to Q0_arrive<br/>Phase 2"/]
+  H_hub -->|"Call Doyle and report Rebecca's death. [if investigating_alone; NOT reported]"| x_Q0_arrive
+  x_X_accuse[/"to X_accuse<br/>Phase 8"/]
+  H_hub -->|"You know who did it. Make an accusation."| x_X_accuse
+  x_F0_funeral[/"to F0_funeral<br/>Phase 8"/]
+  H_hub -->|"Stop investigating and plan the funeral."| x_F0_funeral
+  x_X_final[/"to X_final<br/>Phase 8"/]
+  H_loop -->|"route if [if actions left = 0]"| x_X_final
+  x_N1_sleep[/"to N1_sleep<br/>Phase 4b"/]
+  H_loop -->|"route if [if d.actions = 8 && !night1_end && !da...]"| x_N1_sleep
+  x_N2_sleep[/"to N2_sleep<br/>Phase 4b"/]
+  H_loop -->|"route if [if d.actions = 4 && !night2_end;]"| x_N2_sleep
+  H_loop -->|"otherwise"| H_hub
+  H_blackberry -->|"Continue"| H_hub
+  H_computer -->|"Continue"| H_hub
+  H_syringe -->|"Continue"| H_hub
+  H_shoe -->|"Continue"| H_hub
+  classDef route fill:#2a2d31,stroke:#c0553b,color:#e6e1d6
+  classDef ending fill:#4a1d14,stroke:#c0553b,color:#fff
+  classDef ext fill:#1b1e22,stroke:#555,color:#999,stroke-dasharray: 4 3
+  class H_loop route
+  class x_L_josh,x_L_richard,x_A1_arrive,x_R_janice,x_R_find,x_R_jimmy,x_R_marcus,x_L_plus1,x_R_mari,x_A2_start,x_Q0_arrive,x_X_accuse,x_F0_funeral,x_X_final,x_N1_sleep,x_N2_sleep ext
