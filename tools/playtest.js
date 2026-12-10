@@ -6,19 +6,20 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const root = path.join(__dirname, '..');
+const story = require('./story.js');
+const root = story.root;
 const ctx = {};
 ctx.window = ctx;
 vm.createContext(ctx);
-const files = ['js/state.js', 'js/conditions.js', 'data/characters.js', 'data/clues.js', 'data/config.js']
-  .concat(fs.readdirSync(path.join(root, 'data', 'scenes')).sort().map(f => 'data/scenes/' + f));
-files.forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
+const files = ['js/state.js', 'js/conditions.js'].map(f => path.join(root, f))
+  .concat(['meta', 'characters', 'clues', 'config'].map(f => story.file(f)), story.scenes());
+files.forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
 const { State, Conditions, GAME } = ctx;
 const scenes = GAME.scenes;
 
 function play(steps, until) {
   State.reset();
-  let id = 'P0_intro';
+  let id = GAME.meta.startScene;
   let i = 0;
   for (let guard = 0; guard < 500; guard++) {
     const s = scenes[id];

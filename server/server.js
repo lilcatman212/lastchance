@@ -16,10 +16,10 @@ const MPRoles = require('../js/mp/roles.js');
 const ROOT = path.join(__dirname, '..');
 const PORT = Number(process.env.PORT) || 3000;
 const ROOMS_DIR = process.env.ROOMS_DIR || path.join(__dirname, 'rooms');
-const STATIC_DIRS = ['css', 'js', 'data', 'assets'];
+const STATIC_DIRS = ['css', 'js', 'stories', 'assets'];
 const MAX_PLAYERS = 12;
 const ROOM_TTL_MS = 24 * 3600 * 1000;
-const CHOOSERS = ['narrator', 'vote', 'beth'];
+const CHOOSERS = ['narrator', 'vote', 'lead'];
 const ASSIGN_MODES = ['pick', 'random'];
 const SPEEDS = { fast: 0.6, normal: 1, slow: 1.7 };
 const MIME = {
@@ -27,12 +27,21 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
 };
 
-const ctx = { window: {} };
-ctx.window.GAME = {};
-vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'data', 'roles.js'), 'utf8'), ctx);
-const ROLES = ctx.window.GAME.roles;
-const ROLE_IDS = ROLES.map(r => r.id);
+// Each story's roles and metadata are read once at startup; rooms point at a story by id.
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'manifest.json'), 'utf8'));
+const DEFAULT_STORY = MANIFEST.default;
+const STORIES = {};
+MANIFEST.stories.forEach(e => {
+  const sandbox = { window: { GAME: {} } };
+  vm.createContext(sandbox);
+  ['meta', 'roles'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, e.dir, f + '.js'), 'utf8'), sandbox));
+  const roles = sandbox.window.GAME.roles;
+  STORIES[e.id] = { roles, roleIds: roles.map(r => r.id), meta: sandbox.window.GAME.meta };
+});
+
+function storyOf(room) {
+  return STORIES[room.storyId] || STORIES[DEFAULT_STORY];
+}
 
 function lanAddress() {
   const nets = os.networkInterfaces();
@@ -134,7 +143,7 @@ function pruneAssignments(room) {
 function publicRoom(room) {
   const narrator = room.players.find(p => p.id === room.narratorId);
   return {
-    code: room.code, phase: room.phase, hostId: room.hostId, narratorId: room.narratorId, setup: room.setup,
+    code: room.code, storyId: room.storyId || DEFAULT_STORY, phase: room.phase, hostId: room.hostId, narratorId: room.narratorId, setup: room.setup,
     assignments: room.assignments, scene: room.scene, state: room.state,
     paused: room.phase === 'play' && !(narrator && narrator.connected),
     players: room.players.map(p => ({ id: p.id, name: p.name, ready: p.ready, connected: p.connected }))
@@ -205,6 +214,8 @@ function loadRooms() {
       const room = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (Date.now() - room.updated > ROOM_TTL_MS) { fs.unlinkSync(file); return; }
       room.players.forEach(p => { p.connected = false; });
+      if (room.setup && room.setup.chooser === 'beth') room.setup.chooser = 'lead';
+      if (!room.storyId) room.storyId = DEFAULT_STORY;
       rooms.set(room.code, room);
     } catch (e) { /* skip unreadable room file */ }
   });
@@ -224,8 +235,8 @@ function ownerOfBeat(room, beat) {
   return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
 }
 
-function bethId(room) {
-  return MPRoles.owner(room.assignments, 'beth', room.narratorId);
+function leadId(room) {
+  return MPRoles.owner(room.assignments, storyOf(room).meta.protagonist, room.narratorId);
 }
 
 function choicesOpen(room) {
@@ -275,7 +286,7 @@ function handle(ws, msg) {
     const code = newCode();
     const p = newPlayer(name);
     const room = {
-      code, created: Date.now(), updated: Date.now(), phase: 'lobby', hostId: p.id, narratorId: p.id,
+      code, storyId: STORIES[msg.storyId] ? msg.storyId : DEFAULT_STORY, created: Date.now(), updated: Date.now(), phase: 'lobby', hostId: p.id, narratorId: p.id,
       setup: { narratorPlays: true, chooser: 'narrator', assignMode: 'pick', speed: 'normal' },
       players: [p], assignments: {}, scene: null, state: null
     };
@@ -316,11 +327,11 @@ function handle(ws, msg) {
         if (everyoneReady(room)) { room.phase = 'play'; room.scene = null; room.state = null; }
         break;
       case 'claim': {
-        if (room.setup.assignMode !== 'pick' || ROLE_IDS.indexOf(msg.role) === -1) return;
+        if (room.setup.assignMode !== 'pick' || storyOf(room).roleIds.indexOf(msg.role) === -1) return;
         const pool = poolOf(room);
         if (!pool.some(p => p.id === me.id) || room.assignments[msg.role]) return;
         const held = Object.keys(room.assignments).filter(r => room.assignments[r] === me.id).length;
-        if (held >= MPRoles.cap(ROLES.length, pool.length)) return send(ws, { type: 'error', message: 'You already hold your share of roles. Release one first.' });
+        if (held >= MPRoles.cap(storyOf(room).roles.length, pool.length)) return send(ws, { type: 'error', message: 'You already hold your share of roles. Release one first.' });
         room.assignments[msg.role] = me.id;
         me.ready = false;
         break;
@@ -345,7 +356,7 @@ function handle(ws, msg) {
         break;
       case 'randomize':
         if (!isHost) return;
-        room.assignments = MPRoles.assign(poolOf(room), ROLES, { fixed: msg.all ? {} : room.assignments });
+        room.assignments = MPRoles.assign(poolOf(room), storyOf(room).roles, { fixed: msg.all ? {} : room.assignments });
         resetReady(room);
         break;
       case 'kick': {
@@ -411,7 +422,7 @@ function handle(ws, msg) {
       if (SPEEDS[msg.settings.speed]) room.setup.speed = msg.settings.speed;
       break;
     case 'assign': {
-      if (!isNarrator || ROLE_IDS.indexOf(msg.role) === -1) return;
+      if (!isNarrator || storyOf(room).roleIds.indexOf(msg.role) === -1) return;
       if (msg.playerId === null) delete room.assignments[msg.role];
       else if (poolOf(room).some(p => p.id === msg.playerId)) room.assignments[msg.role] = msg.playerId;
       else return;
@@ -426,14 +437,14 @@ function handle(ws, msg) {
     }
     case 'choose': {
       if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room) || !s.choices[msg.index]) return;
-      const allowed = isNarrator || (!s.final && room.setup.chooser === 'beth' && s.choices.length > 1 && bethId(room) === me.id);
+      const allowed = isNarrator || (!s.final && room.setup.chooser === 'lead' && s.choices.length > 1 && leadId(room) === me.id);
       if (!allowed) return;
       chosenFor(room, msg.index);
       break;
     }
     case 'propDone': {
       // Whoever plays Beth examines the evidence; their device sends back the updated story state.
-      if (!s || !s.prop || msg.seq !== s.seq || s.propDone || s.cursor < s.beats.length || bethId(room) !== me.id) return;
+      if (!s || !s.prop || msg.seq !== s.seq || s.propDone || s.cursor < s.beats.length || leadId(room) !== me.id) return;
       if (!msg.state || JSON.stringify(msg.state).length > 300000) return;
       s.propDone = true;
       send(sockets.get(room.code + ':' + room.narratorId), { type: 'propDone', seq: s.seq, state: msg.state });

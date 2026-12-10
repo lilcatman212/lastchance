@@ -1,17 +1,8 @@
 (function () {
   'use strict';
 
-  var OUTCOME = {
-    END_confession: 1, END_justice: 0.85, END_fled: 0.2, E_walks: 0.2,
-    E_acc_jimmy: 0.05, E_acc_josh: 0.05, E_acc_richard: 0.05, E_acc_janice: 0.05,
-    F_lose: 0, T_guilty: 0
-  };
-  var OUTCOME_TEXT = {
-    END_confession: 'Amir confessed', END_justice: 'The killer was caught', END_fled: 'The killer got away',
-    E_walks: 'The killer walks', E_acc_jimmy: 'The wrong person accused', E_acc_josh: 'The wrong person accused',
-    E_acc_richard: 'The wrong person accused', E_acc_janice: 'The wrong person accused',
-    F_lose: 'Killed at the shelter', T_guilty: 'Convicted'
-  };
+  function meta() { return window.GAME.meta || {}; }
+
   var GRADES = [[95, 'S'], [85, 'A'], [70, 'B'], [55, 'C'], [40, 'D'], [0, 'F']];
 
   function compute(d) {
@@ -19,7 +10,8 @@
     var total = Object.keys(reg).filter(function (k) { return reg[k].counts; }).length || 1;
     var found = Conditions.countingClues(d);
     var guilty = (window.GAME.config && window.GAME.config.guiltyAt) || 10;
-    var outcome = OUTCOME[d.ending] != null ? OUTCOME[d.ending] : 0.3;
+    var end = (meta().endings || {})[d.ending];
+    var outcome = end ? end.score : 0.3;
     var clues = Math.min(1, found / total);
     var calm = 1 - Math.min(1, Math.max(0, d.suspicion || 0) / guilty);
     var score = Math.round(100 * (0.5 * outcome + 0.3 * clues + 0.2 * calm));
@@ -27,9 +19,9 @@
     return {
       score: score, grade: grade,
       rows: [
-        { label: OUTCOME_TEXT[d.ending] || 'The case closed', value: Math.round(outcome * 100), note: 'Outcome' },
+        { label: (end && end.text) || 'The case closed', value: Math.round(outcome * 100), note: 'Outcome' },
         { label: found + ' of ' + total + ' clues found', value: Math.round(clues * 100), note: 'Evidence' },
-        { label: 'Suspicion on Beth', value: Math.round(calm * 100), note: 'Reputation' }
+        { label: meta().suspicionLabel || 'Suspicion', value: Math.round(calm * 100), note: 'Reputation' }
       ]
     };
   }

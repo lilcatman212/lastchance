@@ -1,12 +1,7 @@
 (function () {
   'use strict';
 
-  var PROP_LABELS = {
-    blackberry: 'Rebecca\'s BlackBerry',
-    computer: 'the family computer',
-    'case': 'Rebecca\'s insulin case',
-    shoe: 'Rebecca\'s work shoe'
-  };
+  function meta() { return window.GAME.meta; }
 
   var started = false;
   var held = null; // the scene the narrator's engine is waiting on
@@ -26,7 +21,7 @@
         return out;
       });
       if (pendingSay && !resuming) {
-        beats = pendingSay.map(function (t) { return { type: 'say', who: 'beth', text: t }; }).concat(beats);
+        beats = pendingSay.map(function (t) { return { type: 'say', who: meta().protagonist, text: t }; }).concat(beats);
       }
       pendingSay = null;
       MPNet.send({
@@ -36,7 +31,7 @@
         scene: {
           id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
-          prop: p.prop ? { type: p.prop.type, label: PROP_LABELS[p.prop.type] || 'an item', spec: p.prop } : null
+          prop: p.prop ? { type: p.prop.type, label: (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
         }
       });
       resuming = false;

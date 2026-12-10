@@ -34,8 +34,9 @@
     var m = t % 1440;
     var h = Math.floor(m / 60);
     var mi = m % 60;
-    var d = new Date(2006, 10, 26 + day);
-    return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', 2006  ' +
+    var ep = (window.GAME.meta && window.GAME.meta.epoch) || [2006, 10, 26];
+    var d = new Date(ep[0], ep[1], ep[2] + day);
+    return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + '  ' +
       (h % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (h >= 12 ? 'PM' : 'AM');
   }
 
@@ -89,7 +90,7 @@
 
     if (view.bg) {
       bg.classList.remove('hidden');
-      bg.src = 'assets/backdrops/' + view.bg + '.png';
+      bg.src = Story.asset('backdrops', view.bg);
       stage.classList.remove('hidden');
     } else {
       bg.classList.add('hidden');
@@ -99,7 +100,7 @@
     var showChar = !!view.who && Stage.hasPortrait(view.who);
     if (showChar) {
       ch.classList.remove('hidden');
-      ch.src = 'assets/portraits/' + view.who + '.png';
+      ch.src = Story.asset('portraits', view.who);
       ch.alt = Stage.nameOf(view.who);
       stage.classList.remove('hidden');
     } else {
@@ -347,6 +348,12 @@
     showTitle: function () {
       stopTyping();
       activeChoices = [];
+      var meta = window.GAME.meta;
+      if (meta) {
+        $('title-h').textContent = meta.title;
+        document.querySelector('#screen-title .sub').textContent = meta.subtitle;
+        document.title = meta.title;
+      }
       syncResume();
       syncSound();
       syncMode();

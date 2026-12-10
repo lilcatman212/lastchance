@@ -22,6 +22,16 @@
     listeners.slice().forEach(function (fn) { fn(msg); });
   }
 
+  // A room can run a different mystery than the one loaded here; load it before anyone renders.
+  var chain = Promise.resolve();
+
+  function deliver(msg) {
+    var id = msg.type === 'room' && msg.room.storyId;
+    chain = chain.then(function () {
+      return id && window.Story && Story.current() !== id ? Story.load(id) : null;
+    }).then(function () { emit(msg); }, function () { emit(msg); });
+  }
+
   var MPNet = {
     room: null,
     you: null,
@@ -68,7 +78,7 @@
             MPNet.clearSession();
             MPNet.room = null;
           }
-          emit(msg);
+          deliver(msg);
         };
         sock.onclose = function () {
           clearTimeout(timeout);

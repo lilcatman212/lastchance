@@ -6,13 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const root = path.join(__dirname, '..');
+const story = require('./story.js');
+const root = story.root;
 const sandbox = { window: { GAME: { scenes: {}, characters: {} } } };
 sandbox.window.window = sandbox.window;
 vm.createContext(sandbox);
 
-['characters.js', 'clues.js', 'config.js', 'art.js'].forEach(f =>
-  vm.runInContext(fs.readFileSync(path.join(root, 'data', f), 'utf8'), sandbox, { filename: f }));
+['meta', 'characters', 'clues', 'config', 'art'].forEach(f =>
+  vm.runInContext(fs.readFileSync(story.file(f), 'utf8'), sandbox, { filename: f }));
 
 const PHASES = [
   ['prologue', 'Phase 0: Prologue'],
@@ -31,7 +32,7 @@ const phaseOf = {};
 const order = [];
 PHASES.forEach(([file]) => {
   const before = new Set(Object.keys(sandbox.window.GAME.scenes));
-  vm.runInContext(fs.readFileSync(path.join(root, 'data', 'scenes', file + '.js'), 'utf8'), sandbox, { filename: file });
+  vm.runInContext(fs.readFileSync(path.join(story.dir, 'scenes', file + '.js'), 'utf8'), sandbox, { filename: file });
   Object.keys(sandbox.window.GAME.scenes).forEach(id => {
     if (!before.has(id)) { phaseOf[id] = file; order.push(id); }
   });
@@ -416,7 +417,7 @@ const html = `<!doctype html>
 
   <section id="state">
     <h2>State, clues and tuning</h2>
-    <h3>Tuning values (data/config.js)</h3>
+    <h3>Tuning values (config.js)</h3>
     <table>
       <tr><td>Starting actions</td><td>${cfg.startActions}</td></tr>
       <tr><td>Counting clues (plus the syringe) to convict Amir</td><td>${cfg.clueThreshold}</td></tr>

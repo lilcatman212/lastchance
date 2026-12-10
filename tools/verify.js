@@ -5,21 +5,20 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const root = path.join(__dirname, '..');
+const story = require('./story.js');
+const root = story.root;
 const sandbox = { window: { GAME: { scenes: {}, characters: {} } } };
 sandbox.window.window = sandbox.window;
 vm.createContext(sandbox);
 
-const scenesDir = path.join(root, 'data', 'scenes');
-const files = ['characters.js', 'clues.js', 'config.js'].map(f => path.join(root, 'data', f))
-  .concat(fs.readdirSync(scenesDir).filter(f => f.endsWith('.js')).sort().map(f => path.join(scenesDir, f)));
+const files = ['meta', 'characters', 'clues', 'config'].map(f => story.file(f)).concat(story.scenes());
 
 files.forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f }));
 
 const G = sandbox.window.GAME;
 const scenes = G.scenes;
 const clues = G.clues || {};
-const start = 'P0_intro';
+const start = G.meta.startScene;
 const errors = [];
 
 function targets(s) {

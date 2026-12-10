@@ -1,0 +1,14 @@
+{
+  "default": "last-shift",
+  "stories": [
+    {
+      "id": "last-shift",
+      "title": "Last Shift",
+      "subtitle": "Chicago, 2006",
+      "pitch": "Your wife is dead and the case is yours. Find her killer before the funeral.",
+      "dir": "stories/last-shift",
+      "files": ["meta", "characters", "clues", "config", "art", "roles", "cards", "choice-lines"],
+      "scenes": ["prologue", "discovery", "police", "trial", "hub", "days", "leads", "jimmy", "amir", "finale"]
+    }
+  ]
+}

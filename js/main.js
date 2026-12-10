@@ -59,5 +59,10 @@
     }
   });
 
-  if (acknowledged()) showTitle(); else UI.showWarning();
+  Story.boot().then(function () {
+    if (acknowledged()) showTitle(); else UI.showWarning();
+  }, function (e) {
+    console.error(e);
+    document.getElementById('app').textContent = 'The game could not load. Reload the page to try again.';
+  });
 })();

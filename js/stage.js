@@ -23,8 +23,24 @@
     return !!id && ART().portraits.indexOf(id) !== -1;
   }
 
-  var ATTRIBUTION = /^(?:(tony|kev|walt|josh|richard|amir|janice|jimmy|mari|marcus|doyle|sully|moss)\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs|tells you)|(you)\s+(?:say|ask|whisper|tell\b[^.]*?,)|(?:he|she)\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs))\b/i;
-  var NAME_START = /^(tony|kev|walt|josh|richard|amir|janice|jimmy|mari|marcus|doyle|sully|moss)\b/i;
+  function meta() { return window.GAME.meta || {}; }
+
+  function lead() { return meta().protagonist || 'beth'; }
+
+  // Everyone but the protagonist and the narrator-read speakers can open a sentence or be named in an attribution.
+  var rx = { story: null, attribution: null, nameStart: null };
+
+  function patterns() {
+    var m = meta();
+    if (rx.story === m.id && rx.attribution) return rx;
+    var skip = [lead()].concat(m.narratorSpeakers || []);
+    var names = Object.keys(ART().names).filter(function (id) { return skip.indexOf(id) === -1; });
+    var alt = names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') || '(?!)';
+    rx.story = m.id;
+    rx.attribution = new RegExp('^(?:(' + alt + ')\\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs|tells you)|(you)\\s+(?:say|ask|whisper|tell\\b[^.]*?,)|(?:he|she)\\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs))\\b', 'i');
+    rx.nameStart = new RegExp('^(' + alt + ')\\b', 'i');
+    return rx;
+  }
 
   function lastSentence(text) {
     var parts = text.trim().split(/(?<=[.!?])\s+/);
@@ -49,7 +65,7 @@
 
       function attributionAfter(i) {
         var next = parts[i + 1];
-        return next && !next.speech && /,$/.test(parts[i].text) ? next.text.match(ATTRIBUTION) : null;
+        return next && !next.speech && /,$/.test(parts[i].text) ? next.text.match(patterns().attribution) : null;
       }
 
       var dialogue = parts.some(function (seg, i) {
@@ -68,18 +84,18 @@
         var speaker = p.who || null;
         var m = attributionAfter(i);
         if (m) {
-          if (!speaker) speaker = m[1] ? m[1].toLowerCase() : m[2] ? 'beth' : who;
+          if (!speaker) speaker = m[1] ? m[1].toLowerCase() : m[2] ? lead() : who;
           var nextSeg = parts[i + 1];
           if (nextSeg.text.split(/\s+/).length <= 6) parts.splice(i + 1, 1);
         }
         if (!speaker && current) speaker = current;
         if (!speaker && i > 0 && !parts[i - 1].speech) {
           var sentence = lastSentence(parts[i - 1].text);
-          var nm = sentence.match(NAME_START);
+          var nm = sentence.match(patterns().nameStart);
           if (nm) speaker = nm[1].toLowerCase();
-          else if (/^you\b/i.test(sentence)) speaker = 'beth';
+          else if (/^you\b/i.test(sentence)) speaker = lead();
         }
-        speaker = speaker || who || 'beth';
+        speaker = speaker || who || lead();
         current = speaker;
         result.push({ type: 'say', who: speaker, text: seg.text.replace(/,$/, '') });
       }

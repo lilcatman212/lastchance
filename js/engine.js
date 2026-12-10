@@ -7,18 +7,13 @@
     return s;
   }
 
-  var LEADS = [
-    ['lead_josh', 'Josh'], ['lead_richard', 'Richard'], ['lead_amir', 'Amir'], ['lead_janice', 'Janice'],
-    ['lead_jimmy', 'Jimmy'], ['lead_marcus', 'Marcus'], ['lead_plus1', 'Plus 1'], ['lead_mari', 'Mari']
-  ];
-
   function recap() {
     var d = State.data;
     var reg = window.GAME.clues;
     var total = Object.keys(reg).filter(function (k) { return reg[k].counts; }).length;
     var done = [];
     var missed = [];
-    LEADS.forEach(function (l) { (d.flags[l[0]] ? done : missed).push(l[1]); });
+    ((window.GAME.meta && window.GAME.meta.leads) || []).forEach(function (l) { (d.flags[l[0]] ? done : missed).push(l[1]); });
     var lines = ['Recap. You found ' + Conditions.countingClues(d) + ' of ' + total + ' clues that pointed toward the truth.'];
     lines.push('Followed up with: ' + (done.length ? done.join(', ') : 'no one') + '.');
     lines.push(missed.length ? 'Never followed up with: ' + missed.join(', ') + '.' : 'You followed every lead.');
@@ -110,7 +105,7 @@
 
     start: function () {
       State.reset();
-      this.enter('P0_intro');
+      this.enter(window.GAME.meta.startScene);
     },
 
     resume: function () {

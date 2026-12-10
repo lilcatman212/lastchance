@@ -10,13 +10,14 @@ const { spawn } = require('child_process');
 const WebSocket = require('ws');
 const MPRoles = require('../js/mp/roles.js');
 
-const root = path.join(__dirname, '..');
+const story = require('./story.js');
+const root = story.root;
 const ctx = {};
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/state.js', 'js/conditions.js', 'data/characters.js', 'data/art.js', 'data/roles.js', 'data/choice-lines.js', 'js/stage.js']
-  .concat(fs.readdirSync(path.join(root, 'data', 'scenes')).sort().map(f => 'data/scenes/' + f))
-  .forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
+['js/state.js', 'js/conditions.js'].map(f => path.join(root, f))
+  .concat(['meta', 'characters', 'art', 'roles', 'choice-lines'].map(f => story.file(f)), [path.join(root, 'js/stage.js')], story.scenes())
+  .forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
 const { GAME, Stage } = ctx;
 const ROLES = GAME.roles;
 
@@ -37,7 +38,7 @@ function players(n) {
 }
 
 check('every spoken line maps to a role', () => {
-  const ids = new Set(ROLES.map(r => r.id).concat('rebecca'));
+  const ids = new Set(ROLES.map(r => r.id).concat(GAME.meta.narratorSpeakers));
   Object.keys(GAME.scenes).forEach(id => {
     const paras = (GAME.scenes[id].text || []).map(p => (typeof p === 'string' ? { t: p } : { t: p.t, who: p.who }));
     Stage.beats(paras, Stage.speakerFor(id)).forEach(b => {

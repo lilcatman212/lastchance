@@ -121,14 +121,14 @@
 
   function renderTabs(room, you) {
     var isNarrator = you === room.narratorId;
-    var isBeth = MPRoles.owner(room.assignments, 'beth', room.narratorId) === you;
+    var isLead = MPRoles.owner(room.assignments, leadId(), room.narratorId) === you;
     var roles = myRoles(room, you);
-    var key = (isNarrator ? 'n' : '') + (isBeth ? 'b' : '') + roles.length;
+    var key = (isNarrator ? 'n' : '') + (isLead ? 'b' : '') + roles.length;
     if (key === toolKey) return;
     toolKey = key;
     var tabs = [];
     if (roles.length) tabs.push(tab('cards', 'Cards', openCards, roles.length > 1 ? roles.length : 0));
-    if (isBeth) {
+    if (isLead) {
       tabs.push(tab('journal', 'Journal', function () { UI.openJournal(); }));
       tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
     }
@@ -154,6 +154,10 @@
     form.appendChild(b);
     return form;
   }
+
+  function leadId() { return (window.GAME.meta && window.GAME.meta.protagonist) || 'beth'; }
+
+  function leadName() { return Stage.nameOf(leadId()); }
 
   function ownerOf(room, beat) {
     return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
@@ -181,7 +185,7 @@
   function deciderId(room) {
     var s = room.scene;
     if (s.final || s.choices.length < 2 || room.setup.chooser === 'narrator') return room.narratorId;
-    if (room.setup.chooser === 'beth') return MPRoles.owner(room.assignments, 'beth', room.narratorId);
+    if (room.setup.chooser === 'lead') return MPRoles.owner(room.assignments, leadId(), room.narratorId);
     return null;
   }
 
@@ -271,7 +275,7 @@
 
     if (s.prop) {
       if (s.cursor < s.beats.length) return null;
-      var examiner = MPRoles.owner(room.assignments, 'beth', room.narratorId);
+      var examiner = MPRoles.owner(room.assignments, leadId(), room.narratorId);
       refs.choices.appendChild(h('p', 'mp-wait', s.propDone ? 'The story continues...' : examiner === you
         ? 'Examine ' + s.prop.label + ' on your device. The story continues when you put it down.'
         : nameOf(room, examiner) + ' is examining ' + s.prop.label + '. Wait until they are done.'));
@@ -384,11 +388,11 @@
   var propSeq = null;
   var propActive = false;
 
-  // Only whoever plays Beth handles the evidence; everyone else waits on the banner.
+  // Only whoever plays the protagonist handles the evidence; everyone else waits on the banner.
   function openProp(room, you) {
     var s = room.scene;
     if (!s || !s.prop || s.propDone || s.cursor < s.beats.length || room.paused || propSeq === room.code + s.seq) return;
-    if (MPRoles.owner(room.assignments, 'beth', room.narratorId) !== you) return;
+    if (MPRoles.owner(room.assignments, leadId(), room.narratorId) !== you) return;
     propSeq = room.code + s.seq;
     var guest = you !== room.narratorId;
     if (guest) {
@@ -461,7 +465,7 @@
     var scroll = settingsDlg.scrollTop;
     settingsDlg.innerHTML = '';
     settingsDlg.appendChild(h('h2', null, 'Game settings'));
-    settingsDlg.appendChild(labelled('Who makes story choices', selectOf([['narrator', 'The narrator'], ['vote', 'Everyone votes'], ['beth', 'Whoever plays Beth']], room.setup.chooser, function (v) {
+    settingsDlg.appendChild(labelled('Who makes story choices', selectOf([['narrator', 'The narrator'], ['vote', 'Everyone votes'], ['lead', 'Whoever plays ' + leadName()]], room.setup.chooser, function (v) {
       MPNet.send({ type: 'settings', settings: { chooser: v } });
     })));
     settingsDlg.appendChild(labelled('Pace of lines the game reads', selectOf([['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']], room.setup.speed || 'normal', function (v) {
@@ -518,7 +522,7 @@
     oval.setAttribute('aria-label', 'Portrait of ' + role.name);
     if (Stage.hasPortrait(role.id)) {
       var fs = faceStyle(k.face);
-      oval.style.backgroundImage = 'url(assets/portraits/' + role.id + '.png)';
+      oval.style.backgroundImage = 'url(' + Story.asset('portraits', role.id) + ')';
       oval.style.backgroundSize = fs.size;
       oval.style.backgroundPosition = fs.pos;
     } else {
@@ -673,7 +677,7 @@
 
     refs.where.textContent = s.place;
     refs.clock.textContent = s.clock;
-    if (s.bg) { refs.bg.classList.remove('hidden'); refs.bg.src = 'assets/backdrops/' + s.bg + '.png'; } else refs.bg.classList.add('hidden');
+    if (s.bg) { refs.bg.classList.remove('hidden'); refs.bg.src = Story.asset('backdrops', s.bg); } else refs.bg.classList.add('hidden');
 
     var mine = myRoles(room, you);
     var line = mine.length ? '' : 'You have no character roles.';

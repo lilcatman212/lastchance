@@ -3,8 +3,14 @@
 
   window.GAME = window.GAME || { scenes: {}, characters: {} };
 
-  var KEYS = { sp: 'lastshift.save.v1', mp: 'lastshift.mp.save.v1' };
-  var KEY = KEYS.sp;
+  var story = 'last-shift';
+  var slot = 'sp';
+
+  // Last Shift keeps its original keys so existing saves still load.
+  function key() {
+    var base = story === 'last-shift' ? 'lastshift' : 'lastshift.' + story;
+    return base + (slot === 'mp' ? '.mp.save.v1' : '.save.v1');
+  }
 
   function fresh() {
     return {
@@ -16,8 +22,8 @@
       actions: (window.GAME.config && window.GAME.config.startActions) || 10,
       journal: [],
       read: [],
-      time: 1308,
-      met: ['beth', 'rebecca']
+      time: (window.GAME.meta && window.GAME.meta.startTime) || 0,
+      met: ((window.GAME.meta && window.GAME.meta.startMet) || []).slice()
     };
   }
 
@@ -27,23 +33,25 @@
     reset: function () { this.data = fresh(); },
 
     // Multiplayer saves to its own slot so it never overwrites a single-player save.
-    useSlot: function (slot) { KEY = KEYS[slot] || KEYS.sp; },
+    useSlot: function (s) { slot = s === 'mp' ? 'mp' : 'sp'; },
+
+    setStory: function (id) { story = id; },
 
     save: function () {
-      try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* storage unavailable */ }
+      try { localStorage.setItem(key(), JSON.stringify(this.data)); } catch (e) { /* storage unavailable */ }
     },
 
     clear: function () {
-      try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      try { localStorage.removeItem(key()); } catch (e) { /* ignore */ }
     },
 
     hasSave: function () {
-      try { return !!localStorage.getItem(KEY); } catch (e) { return false; }
+      try { return !!localStorage.getItem(key()); } catch (e) { return false; }
     },
 
     load: function () {
       try {
-        var raw = localStorage.getItem(KEY);
+        var raw = localStorage.getItem(key());
         if (!raw) return false;
         this.data = Object.assign(fresh(), JSON.parse(raw));
         return !!this.data.scene;

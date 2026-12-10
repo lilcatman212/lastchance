@@ -3,11 +3,14 @@
 
   var root = document.getElementById('screen-mp-lobby');
   var WIFI = 'Everyone must be connected to the same Wi-Fi network as the host computer.';
-  var CHOOSER_LABEL = {
-    narrator: 'The narrator decides',
-    vote: 'Players vote (narrator breaks ties)',
-    beth: 'Whoever plays Beth decides'
-  };
+  function chooserLabels() {
+    var lead = window.GAME.meta ? Stage.nameOf(window.GAME.meta.protagonist) : 'the lead';
+    return {
+      narrator: 'The narrator decides',
+      vote: 'Players vote (everyone must agree)',
+      lead: 'Whoever plays ' + lead + ' decides'
+    };
+  }
 
   function h(tag, cls, text) {
     var e = document.createElement(tag);
@@ -153,7 +156,7 @@
     var host = h('div', 'stack');
     host.appendChild(button('Host a game', function () {
       MPNet.saveName(name.value);
-      MPNet.send({ type: 'create', name: name.value });
+      MPNet.send({ type: 'create', name: name.value, storyId: Story.current() });
     }));
     root.appendChild(host);
 
@@ -235,7 +238,7 @@
       setup.appendChild(field('Narrator', select([[true, 'Narrates and also plays roles'], [false, 'Narrator only']], room.setup.narratorPlays, function (v) {
         MPNet.send({ type: 'setup', setup: { narratorPlays: v === 'true' } });
       })));
-      setup.appendChild(field('Who makes story choices', select(Object.keys(CHOOSER_LABEL).map(function (k) { return [k, CHOOSER_LABEL[k]]; }), room.setup.chooser, function (v) {
+      setup.appendChild(field('Who makes story choices', select(Object.keys(chooserLabels()).map(function (k) { return [k, chooserLabels()[k]]; }), room.setup.chooser, function (v) {
         MPNet.send({ type: 'setup', setup: { chooser: v } });
       })));
       setup.appendChild(field('Role assignment', select([['pick', 'Players pick their roles'], ['random', 'Randomize roles']], room.setup.assignMode, function (v) {
@@ -246,7 +249,7 @@
       })));
     } else {
       setup.appendChild(h('p', 'plain', (room.setup.narratorPlays ? 'The narrator also plays roles.' : 'The narrator only narrates.')));
-      setup.appendChild(h('p', 'plain', 'Choices: ' + CHOOSER_LABEL[room.setup.chooser] + '.'));
+      setup.appendChild(h('p', 'plain', 'Choices: ' + chooserLabels()[room.setup.chooser] + '.'));
       setup.appendChild(h('p', 'plain', 'Roles: ' + (room.setup.assignMode === 'pick' ? 'players pick their own.' : 'assigned randomly by the host.')));
     }
     root.appendChild(setup);
