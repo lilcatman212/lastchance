@@ -24,6 +24,7 @@
       { t: `Saturday, late morning. The tape is up, the van is gone, and the street has started to notice. Curtains move. Somebody's kid rides a scooter past the house and is called back inside.`, if: function (d) { return !d.flags.map_visited; } },
       { t: `John has nowhere to be and no authority anywhere. He has the family, the facts he gathered with his own eyes, and a son who is still, officially, a suicide.`, if: { lead: 'john' } },
       { t: `Reyes has a badge, a phone and until Monday at nine a case that is still, officially, a suicide. Nobody on this street is going to open a door for him if he can help it.`, if: { lead: 'reyes' } },
+      { t: `Sunday morning. The street is quieter than yesterday, and the sky has not made up its mind. The deadline is a day away and the medical examiner starts this afternoon.`, if: { flags: ['sunday'] } },
       { t: `A word from the narrator. Think about who you are in this scene. What you can do depends on it: a father is trusted by the family and ignored by every official door, and a detective is the other way around.`, if: function (d) { return !d.flags.map_visited; } }
     ],
     choices: [
@@ -62,9 +63,88 @@
       },
       {
         label: `Drive to the firm and ask for Elena.`,
-        requires: function (d) { return d.clues.indexOf('C_VPN') !== -1 && Conditions.countingClues(d) >= 4; },
+        requires: function (d) { return !d.flags.firm_visited && d.clues.indexOf('C_VPN') !== -1 && Conditions.countingClues(d) >= 4; },
         effects: MAP_SEEN,
         next: 'U_firm_gate'
+      },
+      {
+        label: `Go back to Elena.`,
+        requires: function (d) {
+          return (d.flags.elena_subpoena || d.flags.elena_partial) && !d.flags.elena_logs_done && Conditions.countingClues(d) >= 5;
+        },
+        effects: go(60),
+        next: 'U_elena_retry'
+      },
+      {
+        label: `Call it a night.`,
+        requires: function (d) { return d.flags.firm_visited && !d.flags.sunday; },
+        effects: MAP_SEEN,
+        next: 'U_sat_evening'
+      },
+      {
+        label: `Find Marcus Vance.`,
+        requires: function (d) { return d.flags.sunday && !d.flags.marcus_admitted && !d.flags.marcus_lawyer; },
+        effects: go(40),
+        next: 'U_marcus_gate'
+      },
+      {
+        label: `Phone Dana Whitfield.`,
+        requires: function (d) {
+          return leadOf(d) === 'reyes' && (d.flags.marcus_admitted || d.flags.marcus_lawyer) && !d.flags.dana_done;
+        },
+        effects: MAP_SEEN,
+        next: 'U_dana'
+      },
+      {
+        label: `Wait for the medical examiner's call.`,
+        requires: function (d) { return d.flags.sunday && !d.flags.me_call_done; },
+        effects: { atHour: 15, set: { map_visited: true } },
+        next: 'U_loop'
+      },
+      {
+        label: `Name Marcus Vance to the review.`,
+        requires: function (d) { return d.flags.me_call_done && d.flags.marcus_met && d.clues.indexOf('C_MARCUS_CLEARED') === -1; },
+        effects: MAP_SEEN,
+        next: 'U_accuse_marcus'
+      },
+      {
+        label: `Accept the ruling and let the case close.`,
+        requires: { flags: ['me_call_done'] },
+        next: 'U_end_closed'
+      },
+      {
+        label: `Drive to New Jersey to find Devon Brooks.`,
+        requires: function (d) { return d.flags.me_call_done && !d.flags.gate2_open && d.clues.indexOf('C_ARMY_IP') !== -1; },
+        next: 'U_gate2'
+      },
+      {
+        label: `Send the torn button and its fibers to the state lab.`,
+        requires: function (d) { return d.flags.case_held && d.clues.indexOf('C_BUTTON') !== -1 && !d.flags.button_lab_done; },
+        effects: go(90),
+        next: 'U_lab'
+      },
+      {
+        label: `Get a warrant for the burner phone's tower pings.`,
+        requires: function (d) {
+          return leadOf(d) === 'reyes' && d.flags.case_held && d.clues.indexOf('C_TEXT') !== -1 && !d.flags.pings_done;
+        },
+        effects: go(120),
+        next: 'U_pings'
+      },
+      {
+        label: `Open the locked folder named S.`,
+        requires: function (d) {
+          return d.flags.case_held && d.flags.laptop_done && !d.flags.sfolder_done
+            && (leadOf(d) === 'john' || d.flags.devon_hint || trustOf(d, 'rachel') >= 1);
+        },
+        effects: go(45),
+        next: 'U_sfolder'
+      },
+      {
+        label: `Wait for Sam's memorial.`,
+        requires: { flags: ['case_held'] },
+        effects: { setTime: 5760 + 660 },
+        next: 'U_loop'
       }
     ]
   };
@@ -214,16 +294,5 @@
       `The street has gone back to its Saturday. A leaf blower starts up three houses down. Somebody has decided that life should keep going, and it is hard to say whether that is courage or just manners.`
     ],
     next: 'U_loop'
-  };
-
-  /* ---------- The firm (placeholder until the next stretch is written) ---------- */
-
-  S.U_firm_gate = {
-    place: `Sam's firm, White Plains`,
-    text: [
-      `The firm is a glass box on a corporate park lot, empty on a Saturday except for one car near the door. A woman in a gray cardigan is waiting at the front desk with a visitor badge already printed.`,
-      `The next stretch of the investigation, Elena, Marcus and the logs, is still being written.`
-    ],
-    next: 'U_tbc'
   };
 })();

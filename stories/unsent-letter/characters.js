@@ -38,6 +38,11 @@
       summary: 'Discreet and careful. She keeps a lot of other people\'s secrets, and one of her own.',
       defaultMood: 'wary'
     },
+    examiner: {
+      name: 'Dr. Priya Nair', age: 49, role: 'Westchester County medical examiner',
+      summary: 'Careful and unhurried. She says only what the body supports.',
+      defaultMood: 'measured'
+    },
     devon: {
       name: 'Cpl. Devon Brooks', age: 28, role: 'Served under Sam in Iraq',
       summary: 'Twitchy, loyal and guilt-ridden. Never really came home from the war.',

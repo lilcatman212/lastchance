@@ -118,14 +118,4 @@
     ],
     next: 'U_map'
   };
-
-  S.U_tbc = {
-    place: `Hawthorne Road, Westchester`,
-    text: [
-      `To be continued. The rest of the investigation, the firm, the soldiers and the man who came to the side door, is still being written.`
-    ],
-    recap: true,
-    ending: 'The case stays open',
-    end: true
-  };
 })();

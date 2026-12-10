@@ -20,6 +20,8 @@ vm.createContext(ctx);
   .forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
 const { GAME, Stage, State, Conditions } = ctx;
 const ROLES = GAME.roles;
+const RA = GAME.meta.protagonist;
+const [RB, RC, RD] = ROLES.map(r => r.id).filter(id => id !== RA);
 
 let passed = 0;
 function check(name, fn) {
@@ -48,20 +50,20 @@ check('every spoken line maps to a role', () => {
 });
 
 check('private paragraphs become beats owned by the first named role', () => {
-  const beats = Stage.beats([{ t: 'Public.' }, { t: 'A secret thought.', only: ['doyle', 'josh'] }], null);
+  const beats = Stage.beats([{ t: 'Public.' }, { t: 'A secret thought.', only: [RC, RD] }], null);
   assert.strictEqual(beats[0].only, undefined);
-  assert.strictEqual(JSON.stringify(beats[1].only), JSON.stringify(['doyle', 'josh']));
-  assert.strictEqual(beats[1].who, 'doyle');
+  assert.strictEqual(JSON.stringify(beats[1].only), JSON.stringify([RC, RD]));
+  assert.strictEqual(beats[1].who, RC);
 });
 
 check('a story can switch its lead and keep private notes per role', () => {
   State.reset();
   assert.strictEqual(Conditions.check({ lead: GAME.meta.protagonist }), true);
-  State.apply({ lead: 'doyle', journalPrivate: { doyle: ['one'], josh: ['two'] } });
-  State.apply({ journalPrivate: { doyle: ['one', 'three'] } });
-  assert.strictEqual(Conditions.check({ lead: 'doyle' }), true);
-  assert.strictEqual(Conditions.check({ notLead: 'doyle' }), false);
-  assert.strictEqual(JSON.stringify(State.data.priv), JSON.stringify({ doyle: ['one', 'three'], josh: ['two'] }));
+  State.apply({ lead: RC, journalPrivate: { [RC]: ['one'], [RD]: ['two'] } });
+  State.apply({ journalPrivate: { [RC]: ['one', 'three'] } });
+  assert.strictEqual(Conditions.check({ lead: RC }), true);
+  assert.strictEqual(Conditions.check({ notLead: RC }), false);
+  assert.strictEqual(JSON.stringify(State.data.priv), JSON.stringify({ [RC]: ['one', 'three'], [RD]: ['two'] }));
   State.reset();
 });
 
@@ -92,22 +94,22 @@ check('spoken option lines are not repeated by the next scene', () => {
 });
 
 check('the last turn marks where options open', () => {
-  const beats = [{ type: 'narr' }, { who: 'beth' }, { who: 'doyle' }, { who: 'josh' }];
-  assert.strictEqual(MPRoles.lastTurnStart(beats, { beth: 'p1' }, 'n'), 2);
+  const beats = [{ type: 'narr' }, { who: RA }, { who: RC }, { who: RD }];
+  assert.strictEqual(MPRoles.lastTurnStart(beats, { [RA]: 'p1' }, 'n'), 2);
   assert.strictEqual(MPRoles.lastTurnStart([], {}, 'n'), 0);
   assert.strictEqual(MPRoles.lastTurnStart([{ type: 'narr' }, { type: 'narr' }], {}, 'n'), 0);
 });
 
 check('turns group consecutive lines with the same reader', () => {
-  const beats = [{ type: 'narr' }, { type: 'narr' }, { who: 'beth' }, { who: 'beth' }, { who: 'doyle' }, { who: 'josh' }];
-  const a = { beth: 'p1' };
+  const beats = [{ type: 'narr' }, { type: 'narr' }, { who: RA }, { who: RA }, { who: RC }, { who: RD }];
+  const a = { [RA]: 'p1' };
   assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 0), 2);
   assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 2), 4);
   assert.strictEqual(MPRoles.runEnd(beats, a, 'n', 4), 6);
   assert.strictEqual(MPRoles.beatOwner(a, beats[4], 'n'), 'game');
 });
 
-check('14 roles over 5 players: 3 each at most, all placed', () => {
+check(ROLES.length + ' roles over 5 players: 3 each at most, all placed', () => {
   const p = players(5);
   const a = MPRoles.assign(p, ROLES, { rng: MPRoles.mulberry32(1) });
   assert.strictEqual(Object.keys(a).length, ROLES.length);
@@ -130,9 +132,9 @@ check('same seed gives the same result, different seed differs', () => {
 
 check('existing claims are kept and the cap respected', () => {
   const p = players(3);
-  const a = MPRoles.assign(p, ROLES, { fixed: { beth: 'p0', doyle: 'p0' }, rng: MPRoles.mulberry32(9) });
-  assert.strictEqual(a.beth, 'p0');
-  assert.strictEqual(a.doyle, 'p0');
+  const a = MPRoles.assign(p, ROLES, { fixed: { [RA]: 'p0', [RC]: 'p0' }, rng: MPRoles.mulberry32(9) });
+  assert.strictEqual(a[RA], 'p0');
+  assert.strictEqual(a[RC], 'p0');
   Object.values(counts(a, p.map(x => x.id))).forEach(n => assert(n <= MPRoles.cap(ROLES.length, 3)));
 });
 
@@ -141,7 +143,7 @@ check('narrator-only excludes the narrator from the pool', () => {
   assert.deepStrictEqual(MPRoles.pool(all, 'n', false).map(p => p.id), ['a', 'b']);
   assert.deepStrictEqual(MPRoles.pool(all, 'n', true).map(p => p.id), ['n', 'a', 'b']);
   assert.deepStrictEqual(MPRoles.assign([], ROLES), {});
-  assert.strictEqual(MPRoles.owner({}, 'beth', 'n'), 'n');
+  assert.strictEqual(MPRoles.owner({}, RA, 'n'), 'n');
 });
 
 /* ---------- live room ---------- */
@@ -178,7 +180,7 @@ async function live() {
     const a = client(); const b = client(); const c = client();
     await Promise.all([a.ready, b.ready, c.ready]);
 
-    a.send({ type: 'create', name: 'Ann' });
+    a.send({ type: 'create', name: 'Ann', storyId: GAME.meta.id });
     await until(() => a.room, 'room');
     const code = a.room.code;
     b.send({ type: 'join', code, name: 'Bob' });
@@ -189,16 +191,17 @@ async function live() {
     a.send({ type: 'randomize', all: true });
     await until(() => Object.keys(a.room.assignments).length === ROLES.length, 'assignments');
     check('live: every role assigned within the cap', () => {
-      Object.values(counts(a.room.assignments, a.room.players.map(p => p.id))).forEach(n => assert(n <= MPRoles.cap(ROLES.length, 3)));
+      const poolSize = a.room.setup.narratorPlays ? 3 : 2;
+      Object.values(counts(a.room.assignments, a.room.players.map(p => p.id))).forEach(n => assert(n <= MPRoles.cap(ROLES.length, poolSize)));
     });
 
     // Leave most roles unclaimed so the game plays them.
     a.send({ type: 'setup', setup: { assignMode: 'pick' } });
     ROLES.forEach(r => a.send({ type: 'release', role: r.id }));
     await until(() => Object.keys(a.room.assignments).length === 0, 'cleared');
-    b.send({ type: 'claim', role: 'beth' });
-    c.send({ type: 'claim', role: 'marcus' });
-    await until(() => a.room.assignments.beth === b.you && a.room.assignments.marcus === c.you, 'claims');
+    b.send({ type: 'claim', role: RA });
+    c.send({ type: 'claim', role: RB });
+    await until(() => a.room.assignments[RA] === b.you && a.room.assignments[RB] === c.you, 'claims');
 
     b.send({ type: 'ready', ready: true });
     a.send({ type: 'start' });
@@ -219,9 +222,9 @@ async function live() {
         id: 'S1', place: 'Test', clock: '', bg: null, prop: null,
         beats: [
           { type: 'narr', text: 'Night.' }, { type: 'narr', text: 'Rain.' },
-          { type: 'say', who: 'beth', text: 'Hello.' }, { type: 'say', who: 'beth', text: 'Again.' },
-          { type: 'say', who: 'marcus', text: 'Hi.' },
-          { type: 'say', who: 'doyle', text: 'Game line.' }, { type: 'say', who: 'josh', text: 'Another.' }
+          { type: 'say', who: RA, text: 'Hello.' }, { type: 'say', who: RA, text: 'Again.' },
+          { type: 'say', who: RB, text: 'Hi.' },
+          { type: 'say', who: RC, text: 'Game line.' }, { type: 'say', who: RD, text: 'Another.' }
         ],
         choices: [{ label: 'One' }, { label: 'Two' }]
       }
@@ -252,19 +255,19 @@ async function live() {
 
     a.send({
       type: 'scene', state: { scene: 'S2' },
-      scene: { id: 'S2', place: 'Test', clock: '', bg: null, prop: null, beats: [{ type: 'say', who: 'doyle', text: 'Reassign me.' }], choices: [{ label: 'One' }, { label: 'Two' }] }
+      scene: { id: 'S2', place: 'Test', clock: '', bg: null, prop: null, beats: [{ type: 'say', who: RC, text: 'Reassign me.' }], choices: [{ label: 'One' }, { label: 'Two' }] }
     });
     await until(() => b.room.scene.id === 'S2', 'scene 2');
     const seq2 = b.room.scene.seq;
-    b.send({ type: 'assign', role: 'doyle', playerId: b.you });
+    b.send({ type: 'assign', role: RC, playerId: b.you });
     b.send({ type: 'settings', settings: { chooser: 'narrator', speed: 'slow' } });
     await wait(100);
     check('live: only the narrator changes roles and settings', () => {
-      assert.strictEqual(a.room.assignments.doyle, undefined);
+      assert.strictEqual(a.room.assignments[RC], undefined);
       assert.strictEqual(a.room.setup.chooser, 'vote');
     });
-    a.send({ type: 'assign', role: 'doyle', playerId: c.you });
-    await until(() => a.room.assignments.doyle === c.you, 'assign');
+    a.send({ type: 'assign', role: RC, playerId: c.you });
+    await until(() => a.room.assignments[RC] === c.you, 'assign');
     c.send({ type: 'advance', seq: seq2, cursor: 0 });
     await until(() => a.room.scene.cursor === 1, 'assigned turn');
     check('live: a role handed to a player moves the line to them', () => assert.strictEqual(a.room.scene.cursor, 1));
@@ -304,10 +307,10 @@ async function live() {
 
     a.send(scene('P1', {
       flags: { shown: 1, priv_hidden: 1 }, journal: ['shared note'], cp: { H: { n: 1, state: {} } },
-      priv: { beth: ['beth only'], marcus: ['marcus only'] }, lead: 'marcus', time: 5
+      priv: { [RA]: ['beth only'], [RB]: ['marcus only'] }, lead: RB, time: 5
     }, {
-      beats: [{ type: 'narr', text: 'Public.' }, { type: 'narr', text: 'Only Beth reads this.', who: 'beth', only: ['beth'] }],
-      choices: [{ label: 'Tell the truth' }, { label: 'Hold it back' }], choiceOwner: 'beth'
+      beats: [{ type: 'narr', text: 'Public.' }, { type: 'narr', text: 'Only Beth reads this.', who: RA, only: [RA] }],
+      choices: [{ label: 'Tell the truth' }, { label: 'Hold it back' }], choiceOwner: RA
     }));
     await sawScene('P1');
     check('live: a private line reaches only the player who holds that role', () => {
@@ -316,8 +319,8 @@ async function live() {
       assert.strictEqual(a.room.scene.beats[1].hidden, true);
     });
     check('live: private notes, flags and checkpoints are filtered per player', () => {
-      assert.deepStrictEqual(b.room.state.priv, { beth: ['beth only'] });
-      assert.deepStrictEqual(c.room.state.priv, { marcus: ['marcus only'] });
+      assert.deepStrictEqual(b.room.state.priv, { [RA]: ['beth only'] });
+      assert.deepStrictEqual(c.room.state.priv, { [RB]: ['marcus only'] });
       assert.deepStrictEqual(a.room.state.priv, {});
       assert.strictEqual(a.room.state.flags.priv_hidden, 1);
       assert.strictEqual(c.room.state.flags.priv_hidden, undefined);
@@ -348,7 +351,7 @@ async function live() {
     await until(() => a.chosen.length === before + 1, 'owner choice');
     check('live: the owner decides and the narrator receives it', () => assert.strictEqual(a.chosen[before].index, 1));
 
-    a.send(scene('P2', {}, { beats: [{ type: 'say', who: 'marcus', text: 'Well.' }], choices: [{ label: 'One' }, { label: 'Two' }], choiceOwner: 'marcus' }));
+    a.send(scene('P2', {}, { beats: [{ type: 'say', who: RB, text: 'Well.' }], choices: [{ label: 'One' }, { label: 'Two' }], choiceOwner: RB }));
     await sawScene('P2');
     const seqP2 = a.room.scene.seq;
     const beforePush = a.chosen.length;
@@ -359,14 +362,14 @@ async function live() {
     await until(() => a.chosen.length === beforePush + 1, 'push');
     check('live: pushing picks one of the options', () => assert([0, 1].includes(a.chosen[beforePush].index)));
 
-    a.send(scene('P3', {}, { beats: [{ type: 'narr', text: 'Nobody plays Josh.' }], choices: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }], choiceOwner: 'josh' }));
+    a.send(scene('P3', {}, { beats: [{ type: 'narr', text: 'Nobody plays Josh.' }], choices: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }], choiceOwner: RD }));
     await sawScene('P3');
     const beforeRandom = a.chosen.length;
     await until(() => a.chosen.length === beforeRandom + 1, 'game decides');
     check('live: a role nobody plays decides at random', () => assert([0, 1, 2].includes(a.chosen[beforeRandom].index)));
 
     a.send({ type: 'settings', settings: { chooser: 'lead' } });
-    a.send(scene('P4', { lead: 'marcus' }, { beats: [{ type: 'narr', text: 'Who decides?' }], choices: [{ label: 'One' }, { label: 'Two' }] }));
+    a.send(scene('P4', { lead: RB }, { beats: [{ type: 'narr', text: 'Who decides?' }], choices: [{ label: 'One' }, { label: 'Two' }] }));
     await sawScene('P4');
     const seqP4 = a.room.scene.seq;
     const beforeLead = a.chosen.length;

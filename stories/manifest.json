@@ -7,6 +7,7 @@
       "subtitle": "Chicago, 2006",
       "pitch": "Your wife is dead and the case is yours. Find her killer before the funeral.",
       "dir": "stories/last-shift",
+      "webmanifest": "assets/manifest.webmanifest",
       "files": [
         "meta",
         "characters",
@@ -36,6 +37,7 @@
       "subtitle": "Westchester, 2009",
       "pitch": "Your son is dead and the police call it suicide. You know he was left-handed.",
       "dir": "stories/unsent-letter",
+      "webmanifest": "stories/unsent-letter/manifest.webmanifest",
       "files": [
         "meta",
         "characters",
@@ -51,7 +53,12 @@
         "hub",
         "reyes",
         "rachel",
-        "act2"
+        "act2",
+        "firm",
+        "marcus",
+        "endgame",
+        "devon",
+        "mercer"
       ]
     }
   ]

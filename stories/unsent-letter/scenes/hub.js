@@ -4,6 +4,9 @@
   var S = G.scenes;
 
   var SAT = 1440;
+  var SUN = 2880;
+  var MON = 4320;
+  var TUE = 5760;
 
   // Until a scene switches it, John leads.
   function leadOf(d) { return d.lead || G.meta.protagonist; }
@@ -18,6 +21,9 @@
     route: [
       { if: function (d) { return d.time >= SAT + G.config.rachelArrives && !d.flags.rachel_arrived; }, next: 'U_rachel_arrives' },
       { if: function (d) { return d.flags.suspects_john && !d.flags.second_guess && Conditions.countingClues(d) >= 2 && leadOf(d) === 'reyes'; }, next: 'U_second_guess' },
+      { if: function (d) { return d.flags.case_held && d.time >= TUE + 660 && !d.flags.memorial_done; }, next: 'U_memorial' },
+      { if: function (d) { return d.time >= MON + 540 && !d.ending && !d.flags.case_held; }, next: 'U_deadline' },
+      { if: function (d) { return d.flags.sunday && d.time >= SUN + 900 && !d.flags.me_call_done; }, next: 'U_me_call' },
       { if: { flags: ['map_open'] }, next: 'U_map' },
       { next: 'U_hub' }
     ]

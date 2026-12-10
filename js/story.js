@@ -22,6 +22,14 @@
     });
   }
 
+  // Home-screen name and web manifest follow the chosen story.
+  function applyAppMeta(e) {
+    var title = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (title && e.title) title.setAttribute('content', e.title);
+    var link = document.querySelector('link[rel="manifest"]');
+    if (link && e.webmanifest) link.setAttribute('href', e.webmanifest);
+  }
+
   function loadNow(id) {
     var e = entry(id);
     if (!e) return Promise.reject(new Error('Unknown story: ' + id));
@@ -36,6 +44,7 @@
       current = id;
       State.setStory(id);
       if (window.GAME.meta) document.title = window.GAME.meta.title;
+      applyAppMeta(e);
     });
   }
 

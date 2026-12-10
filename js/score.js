@@ -14,16 +14,26 @@
     var outcome = end ? end.score : 0.3;
     var clues = Math.min(1, found / total);
     var calm = 1 - Math.min(1, Math.max(0, d.suspicion || 0) / guilty);
-    var score = Math.round(100 * (0.5 * outcome + 0.3 * clues + 0.2 * calm));
+    var extra = (meta().scoreRows || []).map(function (r) {
+      return { label: r.label, weight: r.weight || 1, v: Math.min(1, Math.max(0, r.value(d))) };
+    });
+    var rowWeight = extra.reduce(function (a, r) { return a + r.weight; }, 0);
+    var raw;
+    if (extra.length) {
+      var bonus = extra.reduce(function (a, r) { return a + r.v * r.weight; }, 0) / rowWeight;
+      raw = 0.35 * outcome + 0.2 * clues + 0.1 * calm + 0.35 * bonus;
+    } else {
+      raw = 0.5 * outcome + 0.3 * clues + 0.2 * calm;
+    }
+    var score = Math.round(100 * raw);
     var grade = GRADES.filter(function (g) { return score >= g[0]; })[0][1];
-    return {
-      score: score, grade: grade,
-      rows: [
-        { label: (end && end.text) || 'The case closed', value: Math.round(outcome * 100), note: 'Outcome' },
-        { label: found + ' of ' + total + ' clues found', value: Math.round(clues * 100), note: 'Evidence' },
-        { label: meta().suspicionLabel || 'Suspicion', value: Math.round(calm * 100), note: 'Reputation' }
-      ]
-    };
+    var rows = [
+      { label: (end && end.text) || 'The case closed', value: Math.round(outcome * 100), note: 'Outcome' },
+      { label: found + ' of ' + total + ' clues found', value: Math.round(clues * 100), note: 'Evidence' },
+      { label: meta().suspicionLabel || 'Suspicion', value: Math.round(calm * 100), note: 'Reputation' }
+    ];
+    extra.forEach(function (r) { rows.push({ label: r.label, value: Math.round(r.v * 100), note: 'Conduct' }); });
+    return { score: score, grade: grade, rows: rows };
   }
 
   // Soft coral at 0, warm gold at 50, sage green at 100.

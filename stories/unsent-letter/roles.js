@@ -4,14 +4,14 @@
   window.GAME = window.GAME || { scenes: {}, characters: {} };
   window.GAME.roles = [
     {
-      "id": "sam",
-      "name": "Sam",
-      "lines": 15,
+      "id": "reyes",
+      "name": "Reyes",
+      "lines": 20,
       "minor": false
     },
     {
-      "id": "reyes",
-      "name": "Reyes",
+      "id": "sam",
+      "name": "Sam",
       "lines": 15,
       "minor": false
     },
@@ -22,10 +22,46 @@
       "minor": false
     },
     {
+      "id": "elena",
+      "name": "Elena",
+      "lines": 13,
+      "minor": false
+    },
+    {
+      "id": "mercer",
+      "name": "Mercer",
+      "lines": 12,
+      "minor": false
+    },
+    {
       "id": "john",
       "name": "John",
-      "lines": 9,
+      "lines": 11,
       "minor": false
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "lines": 10,
+      "minor": false
+    },
+    {
+      "id": "devon",
+      "name": "Devon",
+      "lines": 8,
+      "minor": false
+    },
+    {
+      "id": "examiner",
+      "name": "Dr. Nair",
+      "lines": 4,
+      "minor": true
+    },
+    {
+      "id": "dana",
+      "name": "Dana",
+      "lines": 3,
+      "minor": true
     }
   ];
 })();

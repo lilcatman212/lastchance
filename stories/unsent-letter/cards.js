@@ -62,7 +62,7 @@
       fears: 'Handing over server logs she is not allowed to share.',
       ties: ['Sam: her best engineer', 'The firm: her responsibility'],
       tips: ['Be helpful once you trust the person asking.'],
-      secret: ''
+      secret: 'You recognized the Army Signals address on the files Sam decrypted. Saying so breaks the firm\'s contract.'
     },
     dana: {
       title: 'The firm\'s HR director. Discreet and careful.',
@@ -73,6 +73,16 @@
       ties: ['Marcus: the colleague she is secretly seeing', 'The firm: her employer and her cover'],
       tips: ['Confirm Marcus\'s alibi only to a detective, and only reluctantly.'],
       secret: 'Marcus was with her on Friday evening, and nobody at the firm knows.'
+    },
+    examiner: {
+      title: 'The county medical examiner. Precise and unwilling to guess.',
+      personality: ['Careful, unhurried and quietly kind.', 'Will not say more than the findings support.'],
+      voice: 'Calm and exact. Short, clinical sentences, softened for the family.',
+      wants: 'To record the cause and manner of death correctly.',
+      fears: 'Signing a ruling she would have to retract.',
+      ties: ['The review board: it files her report on Monday', 'The family: she owes them the truth'],
+      tips: ['Give a plain suicide reading unless someone tells you about the hand.'],
+      secret: 'The angle of the shot is awkward for a right-handed shooter, and you have not decided yet whether that is worth saying.'
     },
     devon: {
       title: 'Sam\'s army buddy. Guilt-ridden and paranoid.',

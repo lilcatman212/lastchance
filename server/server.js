@@ -356,7 +356,7 @@ function handle(ws, msg) {
     const p = newPlayer(name);
     const room = {
       code, storyId: STORIES[msg.storyId] ? msg.storyId : DEFAULT_STORY, created: Date.now(), updated: Date.now(), phase: 'lobby', hostId: p.id, narratorId: p.id,
-      setup: { narratorPlays: true, chooser: 'narrator', assignMode: 'pick', speed: 'normal' },
+      setup: { narratorPlays: STORIES[msg.storyId] ? STORIES[msg.storyId].meta.narratorPlays !== false : true, chooser: 'narrator', assignMode: 'pick', speed: 'normal' },
       players: [p], assignments: {}, scene: null, state: null
     };
     rooms.set(code, room);
