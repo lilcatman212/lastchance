@@ -45,6 +45,18 @@
     [`U_rachel_john|Hold her and let her cry.`]: [`I've got you, Rachel. I've got you.`, `You don't have to say anything.`],
     [`U_rachel_john|Ask her gently what Sam said this week.`]: [`Rachel, did Sam say anything this week?`, `Anything at all, even something small. It might matter.`],
     [`U_rachel_reyes|Start with Marley's birthday party.`]: [`Mrs. Miller, tell me about the party. I'm told it was today.`, `I'd like to hear about your husband the way you knew him.`],
-    [`U_rachel_reyes|Ask the standard questions: sleep, mood, money, guns in the house.`]: [`I have to ask a few questions about your husband's recent habits.`, `Had he been sleeping? Any money trouble? Any weapons in the house?`]
+    [`U_rachel_reyes|Ask the standard questions: sleep, mood, money, guns in the house.`]: [`I have to ask a few questions about your husband's recent habits.`, `Had he been sleeping? Any money trouble? Any weapons in the house?`],
+
+    [`U_map|Sit with Rachel in the kitchen.`]: [`Let me sit with Rachel for a while.`, `She shouldn't be alone in that kitchen.`],
+    [`U_map|Ask John to speak to Rachel for you.`]: [`Mr. Miller, I need a favor.`, `I need you to speak to her for me.`],
+    [`U_map|Open Sam's laptop.`]: [`Let's see what's on Sam's laptop.`, `He never let it out of his sight. I want to know why.`],
+    [`U_map|Knock on the neighbors' doors along Hawthorne Road.`]: [`I'll knock on a few doors.`, `Somebody on this street saw something Friday night.`],
+    [`U_map|Go back down to the basement office.`]: [`I want another look downstairs.`, `I'm not finished with that room.`],
+    [`U_map|Drive to the firm and ask for Elena.`]: [`That laptop points straight at Sam's firm.`, `I'm going to find out who he was working for.`],
+
+    [`U_kitchen|Tell him about the argument on Thursday night.`]: [`We had a fight on Thursday night.`, `I told him I was tired of his secrets.`],
+    [`U_kitchen|Keep it to yourself.`]: [`I don't know what else I can tell you.`, `Please. Just find out what happened to him.`],
+    [`U_rachel_relay|Persuade Rachel to give the laptop to Reyes.`]: [`Rachel, I need you to trust this man.`, `Give him Sam's laptop. Please.`],
+    [`U_rachel_relay|Take the laptop yourself and tell no one.`]: [`Leave the laptop with me, Rachel.`, `I'll make sure it stays safe.`]
   };
 })();

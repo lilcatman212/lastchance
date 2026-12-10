@@ -4,27 +4,27 @@
   window.GAME = window.GAME || { scenes: {}, characters: {} };
   window.GAME.roles = [
     {
-      "id": "reyes",
-      "name": "Reyes",
-      "lines": 13,
+      "id": "sam",
+      "name": "Sam",
+      "lines": 15,
       "minor": false
     },
     {
-      "id": "sam",
-      "name": "Sam",
-      "lines": 12,
+      "id": "reyes",
+      "name": "Reyes",
+      "lines": 15,
       "minor": false
     },
     {
       "id": "rachel",
       "name": "Rachel",
-      "lines": 11,
+      "lines": 14,
       "minor": false
     },
     {
       "id": "john",
       "name": "John",
-      "lines": 7,
+      "lines": 9,
       "minor": false
     }
   ];

@@ -9,7 +9,7 @@
     portraits: [],
     names: {
       john: 'John', sam: 'Sam', reyes: 'Reyes', rachel: 'Rachel',
-      marcus: 'Marcus', elena: 'Elena', devon: 'Devon', mercer: 'Mercer'
+      marcus: 'Marcus', elena: 'Elena', dana: 'Dana', devon: 'Devon', mercer: 'Mercer'
     }
   };
 })();

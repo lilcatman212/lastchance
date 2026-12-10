@@ -13,6 +13,9 @@
     C_DRAFT:    { counts: true },
     C_DRIVE:    { counts: true },
     C_QUOTE:    { counts: true },
+    C_VPN:      { counts: true },
+    C_BMW:      { counts: true },
+    C_ARGUMENT: { counts: false },
     C_FILE:     { counts: false },
     C_BUDDY:    { counts: false }
   };

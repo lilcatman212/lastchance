@@ -18,6 +18,7 @@
     route: [
       { if: function (d) { return d.time >= SAT + G.config.rachelArrives && !d.flags.rachel_arrived; }, next: 'U_rachel_arrives' },
       { if: function (d) { return d.flags.suspects_john && !d.flags.second_guess && Conditions.countingClues(d) >= 2 && leadOf(d) === 'reyes'; }, next: 'U_second_guess' },
+      { if: { flags: ['map_open'] }, next: 'U_map' },
       { next: 'U_hub' }
     ]
   };
@@ -58,7 +59,7 @@
       },
       {
         label: `Wait outside for Rachel's car.`,
-        requires: function (d) { return d.flags.scene_sealed || Conditions.countingClues(d) >= 4; },
+        requires: function (d) { return !d.flags.rachel_arrived && (d.flags.scene_sealed || Conditions.countingClues(d) >= 4); },
         effects: SEEN,
         next: 'U_rachel_wait'
       }

@@ -33,6 +33,11 @@
       summary: 'Precise, composed, and the person who hired Sam because nothing rattled him.',
       defaultMood: 'composed'
     },
+    dana: {
+      name: 'Dana Whitfield', age: 38, role: 'HR director at Sam\'s firm',
+      summary: 'Discreet and careful. She keeps a lot of other people\'s secrets, and one of her own.',
+      defaultMood: 'wary'
+    },
     devon: {
       name: 'Cpl. Devon Brooks', age: 28, role: 'Served under Sam in Iraq',
       summary: 'Twitchy, loyal and guilt-ridden. Never really came home from the war.',

@@ -111,11 +111,12 @@
 
   S.U_gate = {
     place: `Hawthorne Road, Westchester`,
+    onEnter: { set: { map_open: true } },
     text: [
       `Saturday morning is not over, and neither is anything else. The medical examiner is due Sunday afternoon. The review is Monday at nine.`,
       `The evidence is on the table, and so is everything that is not.`
     ],
-    next: 'U_tbc'
+    next: 'U_map'
   };
 
   S.U_tbc = {

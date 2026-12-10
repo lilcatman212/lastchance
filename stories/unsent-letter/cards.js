@@ -64,6 +64,16 @@
       tips: ['Be helpful once you trust the person asking.'],
       secret: ''
     },
+    dana: {
+      title: 'The firm\'s HR director. Discreet and careful.',
+      personality: ['Poised and professional.', 'Protective of the firm and of her own reputation.'],
+      voice: 'Quiet and precise. She answers the question that was asked and no more.',
+      wants: 'To keep her job and her private life separate.',
+      fears: 'Being named in a police report.',
+      ties: ['Marcus: the colleague she is secretly seeing', 'The firm: her employer and her cover'],
+      tips: ['Confirm Marcus\'s alibi only to a detective, and only reluctantly.'],
+      secret: 'Marcus was with her on Friday evening, and nobody at the firm knows.'
+    },
     devon: {
       title: 'Sam\'s army buddy. Guilt-ridden and paranoid.',
       personality: ['Twitchy and loyal.', 'Expects retaliation.'],
