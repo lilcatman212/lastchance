@@ -245,7 +245,10 @@
       var optionsOpen = lastTurn && s.choices.length > 0 && !s.prop;
       var isNarrator = you === room.narratorId;
       if (owner === you) {
-        if (optionsOpen) { cap = 'Options'; status = 'Read your part, then choose'; }
+        if (optionsOpen) {
+          cap = 'Options';
+          status = s.choiceOwner && room.assignments[s.choiceOwner] !== you ? Stage.nameOf(s.choiceOwner) + ' is deciding\u2026' : 'Read your part, then choose';
+        }
         else { enabled = true; cap = 'Continue'; status = 'Your line: ' + speakerLabel(beat); }
       } else {
         var who = owner === 'game' ? 'The game' : nameOf(room, owner);
@@ -324,16 +327,17 @@
     var mine = ownerPlayer === you;
     var who = Stage.nameOf(s.choiceOwner);
     var isNarrator = you === room.narratorId;
-    sheet.appendChild(h('h3', 'vote-title', mine ? 'This one is yours alone' : who + ' is deciding\u2026'));
-    sheet.appendChild(h('p', 'vote-sub', mine ? 'Nobody else can see these options.'
-      : ownerPlayer ? 'This is ' + who + '\u2019s decision. Nobody else can see the options.' : 'Nobody is playing ' + who + ', so the game decides at random.'));
+    sheet.appendChild(h('h3', 'vote-title', mine ? (s.choiceVisible ? 'This one is yours to make' : 'This one is yours alone') : who + ' is deciding\u2026'));
+    sheet.appendChild(h('p', 'vote-sub', mine ? (s.choiceVisible ? 'Everyone can see the options, but only you decide.' : 'Nobody else can see these options.')
+      : ownerPlayer ? (s.choiceVisible ? 'Only ' + who + ' chooses.' : 'This is ' + who + '\u2019s decision. Nobody else can see the options.') : 'Nobody is playing ' + who + ', so the game decides at random.'));
     var first = null;
-    if (mine) {
+    if (mine || s.choiceVisible) {
       var list = h('ul', 'vote-list');
       s.choices.forEach(function (c, i) {
         var li = h('li', 'vote-row');
         var opt = h('button', 'vote-opt');
         opt.type = 'button';
+        opt.disabled = !mine;
         opt.appendChild(h('span', 'vote-label', c.label));
         opt.addEventListener('click', function () { MPNet.send({ type: 'choose', seq: s.seq, index: i }); });
         li.appendChild(opt);
@@ -341,7 +345,8 @@
         list.appendChild(li);
       });
       sheet.appendChild(list);
-    } else if (isNarrator && ownerPlayer) {
+    }
+    if (!mine && isNarrator && ownerPlayer) {
       sheet.appendChild(button('Push it along', function () { MPNet.send({ type: 'push', seq: s.seq }); }, 'nav-pill'));
     }
     sheet.removeAttribute('inert');

@@ -22,7 +22,7 @@
         return out;
       });
       if (pendingSay && !resuming) {
-        beats = pendingSay.map(function (t) { return { type: 'say', who: State.data.lead || meta().protagonist, text: t }; }).concat(beats);
+        beats = pendingSay.lines.map(function (t) { return { type: 'say', who: pendingSay.who, text: t }; }).concat(beats);
       }
       pendingSay = null;
       MPNet.send({
@@ -30,7 +30,7 @@
         resume: resuming,
         state: State.data,
         scene: {
-          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null,
+          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null, choiceVisible: !!p.ownerVisible,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
           prop: p.prop ? { type: p.prop.type, label: (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
         }
@@ -85,7 +85,10 @@
       var c = held.choices[msg.index];
       if (!c) return;
       var lines = (window.GAME.choiceLines || {})[held.id + '|' + c.label];
-      pendingSay = lines ? lines.slice() : null;
+      // Lines belong to whoever owns the decision, else the current lead; a story can give each speaker their own version.
+      var speaker = held.owner || State.data.lead || meta().protagonist;
+      var picked = Array.isArray(lines) ? lines : lines && (lines[speaker] || lines.any);
+      pendingSay = picked ? { who: speaker, lines: picked.slice() } : null;
       held = null;
       Engine.choose(c);
     }

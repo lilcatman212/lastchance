@@ -15,8 +15,10 @@
     var missed = [];
     ((window.GAME.meta && window.GAME.meta.leads) || []).forEach(function (l) { (d.flags[l[0]] ? done : missed).push(l[1]); });
     var lines = ['Recap. You found ' + Conditions.countingClues(d) + ' of ' + total + ' clues that pointed toward the truth.'];
-    lines.push('Followed up with: ' + (done.length ? done.join(', ') : 'no one') + '.');
-    lines.push(missed.length ? 'Never followed up with: ' + missed.join(', ') + '.' : 'You followed every lead.');
+    if (done.length || missed.length) {
+      lines.push('Followed up with: ' + (done.length ? done.join(', ') : 'no one') + '.');
+      lines.push(missed.length ? 'Never followed up with: ' + missed.join(', ') + '.' : 'You followed every lead.');
+    }
     return lines;
   }
 
@@ -52,6 +54,7 @@
         prop: s.prop || null,
         final: !!s.end,
         // Decisions that belong to one character; 'lead' means whoever leads right now.
+        ownerVisible: !!s.ownerVisible,
         owner: s.owner === 'lead' ? (State.data.lead || window.GAME.meta.protagonist) : (s.owner || null),
         once: !!s.once,
         proceed: function () { Engine.choose({ next: s.next }); }

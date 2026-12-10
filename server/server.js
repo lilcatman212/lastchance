@@ -152,7 +152,7 @@ function redactScene(room, viewerId) {
   const beats = s.beats.map(b => (b.only && !b.only.some(r => mine.indexOf(r) !== -1)
     ? { type: 'narr', who: b.who, only: b.only, hidden: true, text: '' } : b));
   const owner = s.choiceOwner ? room.assignments[s.choiceOwner] : null;
-  const choices = s.choiceOwner && owner !== viewerId ? s.choices.map(() => ({ label: '' })) : s.choices;
+  const choices = s.choiceOwner && owner !== viewerId && !s.choiceVisible ? s.choices.map(() => ({ label: '' })) : s.choices;
   return Object.assign({}, s, { beats, choices });
 }
 
@@ -340,7 +340,8 @@ function sanitizeScene(m) {
   return {
     id: m.id.slice(0, 60), place: String(m.place || '').slice(0, 120), bg: m.bg ? String(m.bg).slice(0, 60) : null,
     clock: String(m.clock || '').slice(0, 60), beats, choices, prop, final: !!m.final,
-    choiceOwner: m.choiceOwner ? String(m.choiceOwner).slice(0, 20) : null
+    choiceOwner: m.choiceOwner ? String(m.choiceOwner).slice(0, 20) : null,
+    choiceVisible: !!m.choiceVisible
   };
 }
 

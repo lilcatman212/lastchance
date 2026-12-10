@@ -71,7 +71,8 @@ check('every decision option has spoken lines and none are orphaned', () => {
   Object.keys(GAME.scenes).forEach(id => (GAME.scenes[id].choices || []).forEach(c => {
     const key = id + '|' + c.label;
     keys.add(key);
-    assert(lines[key] && lines[key].length >= 2 && lines[key].length <= 3, 'missing or odd lines for ' + key);
+    const variants = Array.isArray(lines[key]) ? [lines[key]] : Object.values(lines[key] || {});
+    assert(variants.length && variants.every(v => v.length >= 2 && v.length <= 3), 'missing or odd lines for ' + key);
   }));
   Object.keys(lines).forEach(k => assert(keys.has(k), 'orphan key ' + k));
 });
@@ -82,7 +83,8 @@ check('spoken option lines are not repeated by the next scene', () => {
     const next = GAME.scenes[c.next];
     if (!next) return;
     const text = norm((next.text || []).map(p => (typeof p === 'string' ? p : p.t)).join(' '));
-    GAME.choiceLines[id + '|' + c.label].forEach(line => line.split(/(?<=[.!?])\s+/).forEach(sentence => {
+    const entry = GAME.choiceLines[id + '|' + c.label];
+    (Array.isArray(entry) ? entry : [].concat(...Object.values(entry))).forEach(line => line.split(/(?<=[.!?])\s+/).forEach(sentence => {
       const n = norm(sentence);
       assert(n.length < 14 || !text.includes(n), id + ' repeats "' + sentence + '"');
     }));

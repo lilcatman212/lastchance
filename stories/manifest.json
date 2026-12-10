@@ -7,8 +7,51 @@
       "subtitle": "Chicago, 2006",
       "pitch": "Your wife is dead and the case is yours. Find her killer before the funeral.",
       "dir": "stories/last-shift",
-      "files": ["meta", "characters", "clues", "config", "art", "roles", "cards", "choice-lines"],
-      "scenes": ["prologue", "discovery", "police", "trial", "hub", "days", "leads", "jimmy", "amir", "finale"]
+      "files": [
+        "meta",
+        "characters",
+        "clues",
+        "config",
+        "art",
+        "roles",
+        "cards",
+        "choice-lines"
+      ],
+      "scenes": [
+        "prologue",
+        "discovery",
+        "police",
+        "trial",
+        "hub",
+        "days",
+        "leads",
+        "jimmy",
+        "amir",
+        "finale"
+      ]
+    },
+    {
+      "id": "unsent-letter",
+      "title": "The Unsent Letter",
+      "subtitle": "Westchester, 2009",
+      "pitch": "Your son is dead and the police call it suicide. You know he was left-handed.",
+      "dir": "stories/unsent-letter",
+      "files": [
+        "meta",
+        "characters",
+        "clues",
+        "config",
+        "art",
+        "roles",
+        "cards",
+        "choice-lines"
+      ],
+      "scenes": [
+        "prologue",
+        "hub",
+        "reyes",
+        "rachel"
+      ]
     }
   ]
 }
