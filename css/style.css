@@ -889,3 +889,8 @@ body { -webkit-touch-callout: none; }
 dialog { border-radius: 0.9rem; }
 .mp-line { border-radius: 0 var(--radius) var(--radius) 0; }
 .mp-choice.static .mp-option { border-radius: 0; }
+
+button, .btn { border-radius: var(--radius); }
+.nav-go, .cards-dot { border-radius: 50%; }
+.nav-pill { border-radius: 99px; }
+.mail-row { border-radius: 0; }
