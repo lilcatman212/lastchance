@@ -295,13 +295,19 @@
     $('btn-mode').textContent = 'Game mode: ' + (mp ? 'Multiplayer' : 'Single player');
   }
 
+  function syncResume() {
+    var can = handlerSet.canContinue ? handlerSet.canContinue() : State.hasSave();
+    $('btn-continue').classList.toggle('hidden', !can);
+  }
+
   function init(handlers) {
     handlerSet = handlers;
-    $('btn-mode').addEventListener('click', function () { handlers.onMode(); syncMode(); $('btn-continue').disabled = !handlers.canContinue(); });
+    $('btn-mode').addEventListener('click', function () { handlers.onMode(); syncMode(); syncResume(); });
     $('stage-bg').addEventListener('error', function () { this.classList.add('hidden'); });
     $('stage-char').addEventListener('error', function () { this.classList.add('hidden'); $('play').classList.remove('has-char'); });
     $('btn-warn-ok').addEventListener('click', handlers.onWarnOk);
     $('btn-new').addEventListener('click', handlers.onNew);
+    $('btn-join').addEventListener('click', handlers.onJoin);
     $('btn-continue').addEventListener('click', handlers.onContinue);
     $('btn-journal').addEventListener('click', openJournal);
     $('btn-people').addEventListener('click', openPeople);
@@ -341,7 +347,7 @@
     showTitle: function () {
       stopTyping();
       activeChoices = [];
-      $('btn-continue').disabled = !(handlerSet.canContinue ? handlerSet.canContinue() : State.hasSave());
+      syncResume();
       syncSound();
       syncMode();
       show('screen-title');

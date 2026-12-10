@@ -43,6 +43,10 @@
       State.useSlot('sp');
       Engine.start();
     },
+    onJoin: function () {
+      setMode('multi');
+      MPLobby.open();
+    },
     onContinue: function () {
       if (mode() === 'multi') { MPLobby.resume(); return; }
       if (Audio2006.wanted() && !Audio2006.isOn()) Audio2006.set(true);

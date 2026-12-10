@@ -34,8 +34,17 @@
     };
   }
 
-  // Red at 0, yellow near 50, green at 100.
-  function colour(v) { return 'hsl(' + Math.round(Math.min(100, Math.max(0, v)) * 1.3) + ', 78%, 52%)'; }
+  // Soft coral at 0, warm gold at 50, sage green at 100.
+  var STOPS = [[217, 138, 122], [227, 194, 125], [143, 191, 159]];
+
+  function colour(v) {
+    var t = Math.min(100, Math.max(0, v)) / 50;
+    var i = t >= 1 ? 1 : 0;
+    var f = t - i;
+    var a = STOPS[i];
+    var b = STOPS[i + 1];
+    return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); }).join(',') + ')';
+  }
 
   function ease(t) { return 1 - Math.pow(1 - t, 3); }
 
@@ -47,7 +56,7 @@
   }
 
   function confetti(host, tint) {
-    var hues = [tint, '#e6e1d6', '#f2c94c', '#6fcf97', '#c0553b'];
+    var hues = [tint, '#e6e1d6', '#e3c27d', '#8fbf9f', '#d98a7a'];
     for (var i = 0; i < 42; i++) {
       var p = h('i', 'score-bit');
       p.style.background = hues[i % hues.length];
@@ -161,7 +170,6 @@
       fill.style.strokeDashoffset = C * (1 - v / 100);
       var c = colour(v);
       fill.style.stroke = c;
-      ringWrap.style.setProperty('--glow', c);
       num.textContent = Math.round(v) + ' / 100';
       if (t < 1) { requestAnimationFrame(frame); return; }
       grade.textContent = res.grade;
