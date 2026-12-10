@@ -70,11 +70,13 @@
     var readyCount = room.players.filter(function (p) { return p.ready && p.connected; }).length;
     n.ready = !!(me && me.ready);
     n.go.classList.toggle('go-ready', n.ready);
-    n.go.disabled = room.players.length < 2;
+    var warned = Story.acknowledged(room.storyId);
+    n.go.disabled = room.players.length < 2 || !warned;
     n.go.setAttribute('aria-pressed', n.ready ? 'true' : 'false');
     n.go.setAttribute('aria-label', n.ready ? 'Ready. Tap to undo' : 'Tap when you are ready');
     n.cap.textContent = n.ready ? 'Ready' : 'Not ready';
-    n.status.textContent = room.players.length < 2 ? 'Waiting for more players\u2026'
+    n.status.textContent = !warned ? 'Read the content warning first'
+      : room.players.length < 2 ? 'Waiting for more players\u2026'
       : readyCount === room.players.length ? 'Everyone is ready. Starting\u2026' : readyCount + ' of ' + room.players.length + ' ready';
     n.el.classList.remove('hidden');
   }
@@ -200,6 +202,16 @@
 
     clear();
     root.appendChild(h('h2', null, 'Lobby'));
+    var meta = window.GAME.meta;
+    if (meta) root.appendChild(h('p', 'mp-story', meta.title + ' \u00b7 ' + meta.subtitle));
+    if (!Story.acknowledged(room.storyId)) {
+      var warn = h('div', 'mp-notice mp-warning');
+      warn.setAttribute('role', 'note');
+      warn.appendChild(h('strong', null, 'Content warning'));
+      (meta && meta.warning || []).forEach(function (t) { warn.appendChild(h('p', null, t)); });
+      warn.appendChild(button('I understand', function () { Story.acknowledge(room.storyId); renderLobby(room, you); }));
+      root.appendChild(warn);
+    }
     root.appendChild(notice(WIFI));
 
     var join = h('div', 'mp-join');

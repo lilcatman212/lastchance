@@ -6,6 +6,10 @@
     id: 'last-shift',
     title: 'Last Shift',
     subtitle: 'Chicago, 2006',
+    warning: [
+      'This game is a dark thriller. It contains graphic violence, the death of a pregnant woman and her unborn child, grief, addiction, mental illness and bigoted language used by characters.',
+      'It is a work of fiction. Take breaks when you need them.'
+    ],
     startScene: 'P0_intro',
     epoch: [2006, 10, 26],
     startTime: 1308,

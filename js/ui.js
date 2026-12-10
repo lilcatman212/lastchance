@@ -296,6 +296,41 @@
     $('btn-mode').textContent = 'Game mode: ' + (mp ? 'Multiplayer' : 'Single player');
   }
 
+  // Mystery picker: shown once more than one story is installed.
+  function renderStories() {
+    var box = $('story-picker');
+    var list = window.Story ? Story.list() : [];
+    box.innerHTML = '';
+    box.classList.toggle('hidden', list.length < 2);
+    list.forEach(function (st) {
+      var on = Story.current() === st.id;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'story-card' + (on ? ' on' : '');
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      var t = document.createElement('span');
+      t.className = 'story-name';
+      t.textContent = st.title;
+      var s = document.createElement('span');
+      s.className = 'story-meta';
+      s.textContent = st.subtitle;
+      var p = document.createElement('span');
+      p.className = 'story-pitch';
+      p.textContent = st.pitch || '';
+      b.appendChild(t);
+      b.appendChild(s);
+      b.appendChild(p);
+      b.addEventListener('click', function () {
+        if (on) return;
+        box.classList.add('busy');
+        handlerSet.onStory(st.id);
+      });
+      box.appendChild(b);
+    });
+    box.classList.remove('busy');
+  }
+
   function syncResume() {
     var can = handlerSet.canContinue ? handlerSet.canContinue() : State.hasSave();
     $('btn-continue').classList.toggle('hidden', !can);
@@ -344,10 +379,21 @@
 
   window.UI = {
     init: init,
-    showWarning: function () { show('screen-warning'); },
+    showWarning: function () {
+      var body = $('warn-body');
+      body.innerHTML = '';
+      ((window.GAME.meta && window.GAME.meta.warning) || ['This game contains mature themes.']).forEach(function (t) {
+        var p = document.createElement('p');
+        p.className = 'plain';
+        p.textContent = t;
+        body.appendChild(p);
+      });
+      show('screen-warning');
+    },
     showTitle: function () {
       stopTyping();
       activeChoices = [];
+      renderStories();
       var meta = window.GAME.meta;
       if (meta) {
         $('title-h').textContent = meta.title;

@@ -35,6 +35,7 @@
     return files.reduce(function (p, src) { return p.then(function () { return inject(src); }); }, Promise.resolve()).then(function () {
       current = id;
       State.setStory(id);
+      if (window.GAME.meta) document.title = window.GAME.meta.title;
     });
   }
 
@@ -66,6 +67,15 @@
       var run = queue.then(function () { return loadNow(id); });
       queue = run.catch(function () {});
       return run;
+    },
+
+    // Each mystery has its own content warning; Last Shift keeps its original key.
+    acknowledged: function (id) {
+      try { return localStorage.getItem(id === 'last-shift' ? 'lastshift.warned' : 'lastshift.warned.' + id) === '1'; } catch (e) { return false; }
+    },
+
+    acknowledge: function (id) {
+      try { localStorage.setItem(id === 'last-shift' ? 'lastshift.warned' : 'lastshift.warned.' + id, '1'); } catch (e) { /* ignore */ }
     },
 
     asset: function (kind, name) {

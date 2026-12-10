@@ -19,8 +19,7 @@
   <main id="app">
     <section id="screen-warning" class="screen" aria-labelledby="warn-title">
       <h1 id="warn-title" class="small">Content warning</h1>
-      <p class="plain">This game is a dark thriller. It contains graphic violence, the death of a pregnant woman and her unborn child, grief, addiction, mental illness and bigoted language used by characters.</p>
-      <p class="plain">It is a work of fiction. Take breaks when you need them.</p>
+      <div id="warn-body"></div>
       <div class="stack">
         <button class="btn" id="btn-warn-ok" type="button">I understand, continue</button>
       </div>
@@ -29,6 +28,7 @@
     <section id="screen-title" class="screen hidden" aria-labelledby="title-h">
       <h1 id="title-h">Last Shift</h1>
       <p class="sub">Chicago, 2006</p>
+      <div id="story-picker" class="story-picker hidden" role="radiogroup" aria-label="Choose a mystery"></div>
       <div class="stack">
         <button class="btn" id="btn-new" type="button">New game</button>
         <button class="btn" id="btn-join" type="button">Join game</button>

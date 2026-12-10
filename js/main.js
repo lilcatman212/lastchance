@@ -1,11 +1,10 @@
 (function () {
   'use strict';
 
-  var WARNED = 'lastshift.warned';
   var MODE = 'lastshift.mode';
 
   function acknowledged() {
-    try { return localStorage.getItem(WARNED) === '1'; } catch (e) { return false; }
+    return Story.acknowledged(Story.current());
   }
 
   function mode() {
@@ -34,8 +33,13 @@
     onMode: function () { setMode(mode() === 'multi' ? 'single' : 'multi'); },
     canContinue: function () { return mode() === 'multi' ? MPNet.hasSession() : State.hasSave(); },
     onWarnOk: function () {
-      try { localStorage.setItem(WARNED, '1'); } catch (e) { /* ignore */ }
+      Story.acknowledge(Story.current());
       showTitle();
+    },
+    onStory: function (id) {
+      Story.choose(id).then(function () {
+        if (acknowledged()) UI.showTitle(); else UI.showWarning();
+      }, function () { UI.showTitle(); });
     },
     onNew: function () {
       if (mode() === 'multi') { MPLobby.open(); return; }
