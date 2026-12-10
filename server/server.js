@@ -232,12 +232,10 @@ function chosenFor(room, index) {
 function tallyVotes(room) {
   const s = room.scene;
   const voters = room.players.filter(p => p.connected);
-  if (!voters.every(p => s.votes[p.id] !== undefined)) return;
-  const counts = s.choices.map(() => 0);
-  voters.forEach(p => { counts[s.votes[p.id]] += 1; });
-  const top = Math.max.apply(null, counts);
-  const winners = counts.reduce((acc, n, i) => (n === top ? acc.concat(i) : acc), []);
-  if (winners.length === 1) chosenFor(room, winners[0]);
+  if (!voters.length || !voters.every(p => s.votes[p.id] !== undefined)) return;
+  // The group goes on only once every connected player has picked the same option.
+  const first = s.votes[voters[0].id];
+  if (voters.every(p => s.votes[p.id] === first)) chosenFor(room, first);
 }
 
 function sanitizeScene(m) {
@@ -408,7 +406,7 @@ function handle(ws, msg) {
     case 'vote': {
       if (!s || msg.seq !== s.seq || s.chosen !== null || s.final || !choicesOpen(room)) return;
       if (room.setup.chooser !== 'vote' || s.choices.length < 2 || !s.choices[msg.index]) return;
-      s.votes[me.id] = msg.index;
+      if (s.votes[me.id] === msg.index) delete s.votes[me.id]; else s.votes[me.id] = msg.index;
       tallyVotes(room);
       break;
     }

@@ -253,8 +253,14 @@ async function live() {
     a.send({ type: 'vote', seq: seq2, index: 1 });
     b.send({ type: 'vote', seq: seq2, index: 1 });
     c.send({ type: 'vote', seq: seq2, index: 0 });
+    await wait(150);
+    check('live: a split vote does not go on', () => assert.strictEqual(a.chosen.length, 0));
+    c.send({ type: 'vote', seq: seq2, index: 0 });
+    await until(() => a.room.scene.votes[c.you] === undefined, 'undo');
+    check('live: tapping the same vote again undoes it', () => assert.strictEqual(a.room.scene.votes[c.you], undefined));
+    c.send({ type: 'vote', seq: seq2, index: 1 });
     await until(() => a.chosen.length === 1, 'vote result');
-    check('live: majority vote reaches the narrator', () => assert.strictEqual(a.chosen[0].index, 1));
+    check('live: a unanimous vote reaches the narrator', () => assert.strictEqual(a.chosen[0].index, 1));
 
     a.send({
       type: 'scene', state: { scene: 'END' },

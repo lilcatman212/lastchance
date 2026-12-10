@@ -30,30 +30,78 @@
     place.appendChild(clock);
     place.appendChild(document.createTextNode(' '));
     place.appendChild(where);
-    var tools = h('nav', 'tools');
-    tools.setAttribute('aria-label', 'Game tools');
     bar.appendChild(place);
-    bar.appendChild(tools);
     toolKey = '';
     cardKey = '';
 
     refs = {
-      clock: clock, where: where, tools: tools,
+      clock: clock, where: where,
       banner: h('p', 'mp-banner hidden'),
       bg: h('img', 'mp-bg hidden'),
-      cards: h('section', 'mp-cards hidden'),
+      cards: h('section', 'mp-cards'),
+      cardsDlg: h('dialog', 'mp-sheet'),
+      detail: h('dialog', 'mp-sheet'),
       roleLine: h('p', 'mp-roleline'),
       script: h('ol', 'mp-script'),
       live: h('div', 'sr-only'),
-      controls: h('div', 'mp-controls'),
       choices: h('div', 'mp-choices'),
-      presence: h('ul', 'mp-presence')
+      presence: h('ul', 'mp-presence'),
+      vote: h('section', 'mp-vote'),
+      nav: h('nav', 'mp-nav'),
+      navStatus: h('p', 'nav-status'),
+      navOverride: h('div', 'nav-override'),
+      navLeft: h('div', 'nav-side'),
+      navRight: h('div', 'nav-side'),
+      navGo: h('button', 'nav-go'),
+      navCap: h('span', 'nav-cap')
     };
+    buildNavShell();
+    refs.cardsDlg.setAttribute('aria-label', 'Your characters');
+    refs.cardsDlg.appendChild(h('h2', null, 'Your characters'));
+    refs.cardsDlg.appendChild(refs.cards);
+    refs.cardsDlg.appendChild(closeButton());
+    refs.detail.setAttribute('aria-label', 'How to play this character');
     refs.bg.alt = '';
     refs.bg.addEventListener('error', function () { this.classList.add('hidden'); });
     refs.live.setAttribute('aria-live', 'polite');
     refs.live.setAttribute('role', 'status');
-    [bar, refs.banner, refs.bg, refs.cards, refs.roleLine, refs.script, refs.live, refs.controls, refs.choices, refs.presence].forEach(function (n) { root.appendChild(n); });
+    refs.vote.setAttribute('aria-live', 'polite');
+    refs.vote.setAttribute('aria-label', 'Choose what happens next');
+    [bar, refs.banner, refs.bg, refs.roleLine, refs.script, refs.live, refs.choices, refs.presence, refs.cardsDlg, refs.detail, refs.vote, refs.nav].forEach(function (n) { root.appendChild(n); });
+  }
+
+  var ICONS = {
+    cards: '<path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm-3 3v12m16-12v12"/>',
+    journal: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6m2 3c2 .7 3 2.5 3 6"/>',
+    settings: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4v6m-6 4v6"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    go: '<path d="M9 5l7 7-7 7"/>'
+  };
+
+  function icon(name) {
+    var wrap = h('span', 'nav-ico');
+    wrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
+    return wrap;
+  }
+
+  function buildNavShell() {
+    refs.nav.setAttribute('aria-label', 'Game controls');
+    var top = h('div', 'nav-top');
+    top.appendChild(refs.navStatus);
+    top.appendChild(refs.navOverride);
+    var row = h('div', 'nav-row');
+    var mid = h('div', 'nav-mid');
+    refs.navGo.type = 'button';
+    refs.navGo.appendChild(icon('go'));
+    refs.navGo.addEventListener('click', function () { if (last && canAdvance(last.room, last.you)) advance(last.room); });
+    mid.appendChild(refs.navGo);
+    mid.appendChild(refs.navCap);
+    row.appendChild(refs.navLeft);
+    row.appendChild(mid);
+    row.appendChild(refs.navRight);
+    refs.nav.appendChild(top);
+    refs.nav.appendChild(row);
   }
 
   var toolKey = '';
@@ -61,17 +109,50 @@
   var scoreShownFor = null;
   var settingsDlg = null;
 
-  function renderTools(room, you) {
+  function tab(name, label, onClick, badge) {
+    var b = h('button', 'nav-tab');
+    b.type = 'button';
+    b.appendChild(icon(name));
+    b.appendChild(h('span', 'nav-label', label));
+    if (badge) b.appendChild(h('i', 'nav-badge', String(badge)));
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderTabs(room, you) {
     var isNarrator = you === room.narratorId;
     var isBeth = MPRoles.owner(room.assignments, 'beth', room.narratorId) === you;
-    var key = (isNarrator ? 'n' : '') + (isBeth ? 'b' : '');
+    var roles = myRoles(room, you);
+    var key = (isNarrator ? 'n' : '') + (isBeth ? 'b' : '') + roles.length;
     if (key === toolKey) return;
     toolKey = key;
-    refs.tools.innerHTML = '';
-    var defs = [];
-    if (isBeth) defs.push(['Journal', function () { UI.openJournal(); }], ['People', function () { UI.openPeople(); }]);
-    if (isNarrator) defs.push(['Settings', function () { openSettings(); }], ['Menu', function () { document.getElementById('dlg-menu').showModal(); }]);
-    defs.forEach(function (t) { refs.tools.appendChild(button(t[0], t[1], 'tool')); });
+    var tabs = [];
+    if (roles.length) tabs.push(tab('cards', 'Cards', openCards, roles.length > 1 ? roles.length : 0));
+    if (isBeth) {
+      tabs.push(tab('journal', 'Journal', function () { UI.openJournal(); }));
+      tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
+    }
+    if (isNarrator) {
+      tabs.push(tab('settings', 'Settings', openSettings));
+      tabs.push(tab('menu', 'Menu', function () { document.getElementById('dlg-menu').showModal(); }));
+    }
+    refs.navLeft.innerHTML = '';
+    refs.navRight.innerHTML = '';
+    var split = Math.ceil(tabs.length / 2);
+    tabs.forEach(function (t, i) { (i < split ? refs.navLeft : refs.navRight).appendChild(t); });
+  }
+
+  function openCards() {
+    if (!refs.cardsDlg.open) refs.cardsDlg.showModal();
+  }
+
+  function closeButton(dlg, label) {
+    var form = h('form');
+    form.method = 'dialog';
+    var b = h('button', 'btn sheet-close', label || 'Close');
+    b.type = 'submit';
+    form.appendChild(b);
+    return form;
   }
 
   function ownerOf(room, beat) {
@@ -133,42 +214,47 @@
     return cur;
   }
 
-  function renderControls(room, you) {
+  // The centre button sits where the thumb rests; it is live only for the reader of the current turn.
+  function renderGo(room, you) {
     var s = room.scene;
-    refs.controls.innerHTML = '';
-    if (s.cursor >= s.beats.length) return null;
-    var beat = s.beats[s.cursor];
-    var owner = ownerOf(room, beat);
-    var isNarrator = you === room.narratorId;
-    var primary = null;
-
-    var lastTurn = turnEnd(room) >= s.beats.length;
-    // Once options are on screen, finishing the last turn needs no extra tap.
-    var optionsOpen = lastTurn && s.choices.length > 0 && !s.prop;
-    if (owner === you) {
-      if (optionsOpen) {
-        refs.controls.appendChild(h('p', 'mp-wait', 'Read your part. The options below are ready.'));
-      } else {
-        primary = button('Continue', function () { advance(room); }, 'btn mp-continue');
-        refs.controls.appendChild(primary);
-      }
+    var go = refs.navGo;
+    var enabled = false;
+    var cap = 'Wait';
+    var status = '';
+    refs.navOverride.innerHTML = '';
+    if (!s) {
+      status = 'Waiting for the narrator to begin\u2026';
+    } else if (room.paused) {
+      status = 'Paused. The narrator is offline.';
+    } else if (s.cursor >= s.beats.length) {
+      cap = 'Options';
+      status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026' : 'Choose what happens next';
     } else {
-      var who = owner === 'game' ? 'The game' : nameOf(room, owner);
-      var waiting = button(who + (owner === 'game' ? ' is reading\u2026' : ' is reading\u2026'), function () {}, 'btn mp-continue');
-      waiting.disabled = true;
-      refs.controls.appendChild(waiting);
-      if (isNarrator && !optionsOpen && owner !== 'game') {
-        primary = button('Continue for ' + who, function () { advance(room); }, 'btn mp-continue mp-override');
-        refs.controls.appendChild(primary);
+      var beat = s.beats[s.cursor];
+      var owner = ownerOf(room, beat);
+      var lastTurn = turnEnd(room) >= s.beats.length;
+      var optionsOpen = lastTurn && s.choices.length > 0 && !s.prop;
+      var isNarrator = you === room.narratorId;
+      if (owner === you) {
+        if (optionsOpen) { cap = 'Options'; status = 'Read your part, then choose'; }
+        else { enabled = true; cap = 'Continue'; status = 'Your line: ' + speakerLabel(beat); }
+      } else {
+        var who = owner === 'game' ? 'The game' : nameOf(room, owner);
+        status = who + ' is reading\u2026';
+        if (isNarrator && !optionsOpen && owner !== 'game') {
+          refs.navOverride.appendChild(button('Continue for ' + who, function () { advance(room); }, 'nav-pill'));
+        }
+      }
+      if (isNarrator && !lastTurn) {
+        refs.navOverride.appendChild(button('Skip to options', function () { MPNet.send({ type: 'skip', seq: s.seq }); }, 'nav-pill'));
       }
     }
-
-    if (isNarrator && !lastTurn) {
-      var tools = h('div', 'mp-narrator-tools');
-      tools.appendChild(button('Skip to options', function () { MPNet.send({ type: 'skip', seq: s.seq }); }, 'btn small'));
-      refs.controls.appendChild(tools);
-    }
-    return primary;
+    go.disabled = !enabled;
+    go.classList.toggle('ready', enabled);
+    go.setAttribute('aria-label', cap + (status ? '. ' + status : ''));
+    refs.navCap.textContent = cap;
+    refs.navStatus.textContent = status;
+    return enabled ? go : null;
   }
 
   function tally(s, i) {
@@ -199,58 +285,90 @@
       return null;
     }
 
-    // Options stay visible during the scene and become selectable once the final turn begins.
-    if (!open) {
-      if (s.choices.length > 1) {
-        refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
-        var preview = h('ul', 'mp-options');
-        s.choices.forEach(function (c) {
-          var li = h('li', 'mp-choice static');
-          li.appendChild(h('span', 'mp-option', c.label));
-          preview.appendChild(li);
-        });
-        refs.choices.appendChild(preview);
-      }
-      return null;
+    // Options stay listed while the scene plays; the vote sheet takes over once the final turn begins.
+    if (!open && s.choices.length > 1) {
+      refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
+      var preview = h('ul', 'mp-options');
+      s.choices.forEach(function (c) {
+        var li = h('li', 'mp-choice static');
+        li.appendChild(h('span', 'mp-option', c.label));
+        preview.appendChild(li);
+      });
+      refs.choices.appendChild(preview);
     }
+    return null;
+  }
 
-    var mode = room.setup.chooser;
-    var multi = s.choices.length > 1;
-    var decider = deciderId(room);
-    var voting = mode === 'vote' && multi;
-    var first = null;
+  function voteShows(room, you) {
+    var s = room.scene;
+    if (!s || s.prop || !s.choices.length || s.chosen !== null) return false;
+    if (s.cursor < MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId)) return false;
+    // A lone option is only the narrator's to confirm.
+    return s.choices.length > 1 || you === deciderId(room);
+  }
 
-    if (s.final) refs.choices.appendChild(h('h3', 'mp-prompt', 'The story is over. The narrator decides what happens next.'));
-    else if (multi) refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
-    if (voting) {
+  function renderVote(room, you) {
+    var s = room.scene;
+    var show = !!s && voteShows(room, you);
+    var sheet = refs.vote;
+    var was = sheet.classList.contains('open');
+    if (show) {
+      var isNarrator = you === room.narratorId;
+      var multi = s.choices.length > 1;
+      var decider = deciderId(room);
+      var voting = room.setup.chooser === 'vote' && multi && !s.final;
+      var first = null;
+      sheet.innerHTML = '';
+      sheet.appendChild(h('div', 'vote-grip'));
+      sheet.appendChild(h('h3', 'vote-title', s.final ? 'The story is over' : multi ? 'What should you do?' : 'Ready to go on?'));
+      var sub = '';
       var voters = room.players.filter(function (p) { return p.connected; });
-      var voted = voters.filter(function (p) { return s.votes[p.id] !== undefined; }).length;
-      refs.choices.appendChild(h('p', 'mp-wait', 'Vote (' + voted + ' of ' + voters.length + ' voted).' + (isNarrator ? ' You can lock in an option at any time.' : '')));
-    } else if (decider !== you) {
-      refs.choices.appendChild(h('p', 'mp-wait', nameOf(room, decider) + ' chooses.'));
-    }
-
-    var list = h('ul', 'mp-options');
-    refs.choices.appendChild(list);
-    s.choices.forEach(function (c, i) {
-      var row = h('li', 'mp-choice' + (voting && s.votes[you] === i ? ' voted' : ''));
-      var label = c.label + (voting ? '  [' + tally(s, i) + ']' : '');
+      var voted = voters.filter(function (p) { return s.votes[p.id] !== undefined; });
       if (voting) {
-        var vb = button(label, function () { MPNet.send({ type: 'vote', seq: s.seq, index: i }); });
-        row.appendChild(vb);
-        if (!first) first = vb;
-        if (isNarrator) row.appendChild(button('Lock in', function () { MPNet.send({ type: 'choose', seq: s.seq, index: i }); }, 'btn small'));
-      } else if (decider === you || (isNarrator && multi)) {
-        var cb = button(c.label, function () { MPNet.send({ type: 'choose', seq: s.seq, index: i }); });
-        row.appendChild(cb);
-        if (!first && decider === you) first = cb;
-      } else {
-        row.className += ' static';
-        row.appendChild(h('span', 'mp-option', c.label));
-      }
-      list.appendChild(row);
-    });
-    return first;
+        var first1 = s.votes[voted[0] && voted[0].id];
+        var split = voted.length === voters.length && voted.some(function (p) { return s.votes[p.id] !== first1; });
+        sub = split ? 'Votes do not match. Tap your pick again to undo it, then agree on one.'
+          : voted.length + ' of ' + voters.length + ' voted. Everyone must pick the same option.';
+      } else if (s.final) sub = decider === you ? 'Decide what happens next.' : nameOf(room, decider) + ' decides what happens next.';
+      else if (decider !== you) sub = nameOf(room, decider) + ' is choosing\u2026';
+      sheet.appendChild(h('p', 'vote-sub', sub));
+      var list = h('ul', 'vote-list');
+      s.choices.forEach(function (c, i) {
+        var li = h('li', 'vote-row');
+        var mine = s.votes[you] === i;
+        var n = tally(s, i);
+        var canTap = voting || decider === you || (isNarrator && multi);
+        var opt = h('button', 'vote-opt' + (mine ? ' mine' : '') + (n ? ' has' : ''));
+        opt.type = 'button';
+        opt.disabled = !canTap;
+        opt.appendChild(h('span', 'vote-label', c.label));
+        if (voting) {
+          var meter = h('span', 'vote-meter');
+          var fill = h('i');
+          fill.style.width = (voters.length ? Math.round(100 * n / voters.length) : 0) + '%';
+          meter.appendChild(fill);
+          opt.appendChild(meter);
+          opt.appendChild(h('span', 'vote-count', n + ' of ' + voters.length));
+          opt.setAttribute('aria-pressed', mine ? 'true' : 'false');
+        }
+        opt.addEventListener('click', function () {
+          MPNet.send({ type: voting ? 'vote' : 'choose', seq: s.seq, index: i });
+        });
+        li.appendChild(opt);
+        if (voting && isNarrator) {
+          li.appendChild(button('Decide for the group', function () { MPNet.send({ type: 'choose', seq: s.seq, index: i }); }, 'nav-pill'));
+        }
+        if (!first && canTap) first = opt;
+        list.appendChild(li);
+      });
+      sheet.appendChild(list);
+      sheet.removeAttribute('inert');
+      sheet.classList.add('open');
+      return was ? null : first;
+    }
+    sheet.classList.remove('open');
+    sheet.setAttribute('inert', '');
+    return null;
   }
 
   function renderPresence(room) {
@@ -290,10 +408,13 @@
   function renderEnded(room) {
     if (!refs) build();
     refs.script.innerHTML = '';
-    refs.controls.innerHTML = '';
     refs.choices.innerHTML = '';
     refs.presence.innerHTML = '';
-    refs.cards.classList.add('hidden');
+    refs.nav.classList.add('hidden');
+    refs.vote.classList.remove('open');
+    refs.vote.setAttribute('inert', '');
+    if (refs.cardsDlg.open) refs.cardsDlg.close();
+    if (refs.detail.open) refs.detail.close();
     refs.banner.classList.add('hidden');
     refs.roleLine.textContent = '';
     refs.choices.appendChild(h('p', 'plain', 'The story has ended. Thanks for playing.'));
@@ -411,27 +532,36 @@
     head.appendChild(who);
     card.appendChild(head);
     if (c.summary) card.appendChild(h('p', 'role-summary', c.summary));
-    var more = h('details', 'role-more');
-    more.appendChild(h('summary', null, 'How to play them'));
-    if (k.personality) more.appendChild(section('Personality', k.personality));
-    if (k.voice) more.appendChild(section('Voice', k.voice));
-    if (k.wants) more.appendChild(section('Wants', k.wants));
-    if (k.fears) more.appendChild(section('Fears', k.fears));
-    if (k.ties) more.appendChild(section('Relationships', k.ties));
-    if (k.tips) more.appendChild(section('Acting tips', k.tips));
+    card.appendChild(button('How to play them', function () { openDetail(role); }, 'btn role-more'));
+    return card;
+  }
+
+  function openDetail(role) {
+    var c = window.GAME.characters[role.id] || {};
+    var k = (window.GAME.cards || {})[role.id] || {};
+    var d = refs.detail;
+    d.innerHTML = '';
+    d.appendChild(h('h2', null, role.name + (c.age ? ', ' + c.age : '')));
+    d.appendChild(h('p', 'role-summary', k.title || c.role || ''));
+    if (k.personality) d.appendChild(section('Personality', k.personality));
+    if (k.voice) d.appendChild(section('Voice', k.voice));
+    if (k.wants) d.appendChild(section('Wants', k.wants));
+    if (k.fears) d.appendChild(section('Fears', k.fears));
+    if (k.ties) d.appendChild(section('Relationships', k.ties));
+    if (k.tips) d.appendChild(section('Acting tips', k.tips));
     if (k.secret) {
       var secret = section('Secret (only you can see this)', k.secret);
       secret.classList.add('card-secret');
-      more.appendChild(secret);
+      d.appendChild(secret);
     }
-    card.appendChild(more);
-    return card;
+    d.appendChild(closeButton());
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
   }
 
   function renderCards(room, you, beat) {
     var roles = myRoles(room, you);
     var key = roles.map(function (r) { return r.id; }).join(',');
-    refs.cards.classList.toggle('hidden', !roles.length);
     if (key !== cardKey) {
       cardKey = key;
       refs.cards.innerHTML = '';
@@ -513,6 +643,7 @@
     last = { room: room, you: you };
     if (room.phase === 'ended') { renderEnded(room); return; }
     if (!refs) build();
+    refs.nav.classList.remove('hidden');
     var isNarrator = you === room.narratorId;
     var s = room.scene;
 
@@ -529,12 +660,12 @@
       refs.where.textContent = '';
       refs.clock.textContent = '';
       refs.script.innerHTML = '';
-      refs.controls.innerHTML = '';
       refs.choices.innerHTML = '';
       refs.roleLine.textContent = '';
-      renderTools(room, you);
+      renderTabs(room, you);
       renderCards(room, you, null);
-      refs.controls.appendChild(h('p', 'mp-wait', 'Waiting for the narrator to begin...'));
+      renderGo(room, you);
+      renderVote(room, you);
       renderPresence(room);
       UI.showScreen('screen-mp-game');
       return;
@@ -549,19 +680,21 @@
     if (isNarrator) line = 'You are the narrator.' + (mine.length ? '' : ' You only narrate.');
     refs.roleLine.textContent = line;
     refs.roleLine.classList.toggle('hidden', !line);
-    renderTools(room, you);
+    renderTabs(room, you);
     renderCards(room, you, s.beats[s.cursor]);
     if (settingsDlg && settingsDlg.open) fillSettings();
 
     var cur = renderScript(room, you);
-    var primary = renderControls(room, you);
-    var choiceFocus = renderChoices(room, you);
+    var primary = renderGo(room, you);
+    renderChoices(room, you);
+    var choiceFocus = renderVote(room, you);
     renderPresence(room);
     openProp(room, you);
 
     var key = s.seq + ':' + s.cursor + ':' + (s.chosen === null ? 'o' : 'c');
     if (key !== lastKey) {
       lastKey = key;
+      if (refs.detail.open) refs.detail.close();
       var beat = s.beats[s.cursor];
       refs.live.textContent = beat ? speakerLabel(beat) + ': ' + beat.text : 'Choices are open.';
       if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
