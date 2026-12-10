@@ -26,13 +26,13 @@
     ],
     choices: [
       {
-        label: `Tell the examiner Sam was left-handed.`,
+        label: `Tell the examiner about the family photographs and the birthday card.`,
         requires: function (d) { return has(d, 'C_HAND'); },
         effects: { set: { me_call_done: true, shared_hand_me: true }, clue: ['C_ME_ANGLE'] },
         next: 'U_me_after'
       },
       {
-        label: `Say nothing about the hand.`,
+        label: `Say nothing about the photographs and the card.`,
         requires: function (d) { return has(d, 'C_HAND'); },
         effects: { set: { me_call_done: true } },
         next: 'U_me_after'
@@ -50,11 +50,11 @@
     place: `By phone, county medical examiner`,
     onEnter: [
       { advance: 30 },
-      { if: { flags: ['shared_hand_me'] }, journal: [`Dr. Nair now knows Sam was left-handed. She will hold the manner of death open pending review. A left-handed man shot on the left side with the pistol in his right hand does not add up.`] },
+      { if: { flags: ['shared_hand_me'] }, journal: [`Dr. Nair will look at copies of the family photographs and the birthday card, and will hold the manner of death open until she has.`] },
       { if: function (d) { return !d.flags.shared_hand_me; }, journal: [`Dr. Nair will sign Sam's death as self-inflicted tonight, unless someone gives her a reason to hold it.`] }
     ],
     text: [
-      { t: `"Left-handed. Then the pistol in the right hand across the body is wrong, and the angle I thought was awkward is the angle of someone standing close and to the side. I will hold the manner of death open and write down who told me."`, who: 'examiner', if: { flags: ['shared_hand_me'] } },
+      { t: `"Send me copies of those photographs and the card. I will go through them tonight, and I will hold the manner of death open until I have."`, who: 'examiner', if: { flags: ['shared_hand_me'] } },
       { t: `"Then I will sign it as it stands. Please understand I can only rule on what is in front of me."`, who: 'examiner', if: function (d) { return !d.flags.shared_hand_me; } },
       { t: `The call ends. A held ruling will not stop Monday on its own, but it is a loose thread the review cannot easily tuck away.`, if: { flags: ['shared_hand_me'] } },
       { t: `The call ends. By tonight the file will say what the file was always going to say.`, if: function (d) { return !d.flags.shared_hand_me; } }

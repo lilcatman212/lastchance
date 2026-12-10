@@ -3,6 +3,11 @@
 
   function meta() { return window.GAME.meta; }
 
+  function evidenceLabel(prop) {
+    var ev = prop.type === 'evidence' && (window.GAME.evidence || {})[prop.ref];
+    return ev ? ev.label : '';
+  }
+
   var started = false;
   var held = null; // the scene the narrator's engine is waiting on
   var resuming = false;
@@ -32,7 +37,7 @@
         scene: {
           id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null, choiceVisible: !!p.ownerVisible,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
-          prop: p.prop ? { type: p.prop.type, label: (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
+          prop: p.prop ? { type: p.prop.type, label: evidenceLabel(p.prop) || (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
         }
       });
       resuming = false;

@@ -47,7 +47,7 @@
       `John has nothing to show her but himself. He is a night-shift warehouse supervisor in a borrowed jacket, and she is watching him decide what to say.`
     ],
     choices: [
-      { label: `Tell her about the pistol in the wrong hand and the dragged S.`, effects: { set: { told_elena_hand: true } }, next: 'U_elena_john_end' },
+      { label: `Tell her about the pistol in his right hand and the dragged S.`, effects: { set: { told_elena_hand: true } }, next: 'U_elena_john_end' },
       { label: `Tell her you are his father and you will not leave without an answer.`, next: 'U_elena_john_end' }
     ]
   };

@@ -43,7 +43,7 @@
         value: function (d) { var f = d.flags || {}; return 1 - 0.5 * (f.touched_note ? 1 : 0) - 0.5 * (f.touched_button ? 1 : 0); }
       },
       {
-        label: 'Told the examiner about the hand', weight: 1,
+        label: 'Showed the examiner the photographs', weight: 1,
         value: function (d) { return (d.flags || {}).shared_hand_me ? 1 : 0; }
       },
       {

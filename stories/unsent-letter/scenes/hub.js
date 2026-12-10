@@ -45,7 +45,7 @@
       { label: `The doors and windows.`, requires: { notFlags: ['entry_done', 'scene_sealed'] }, effects: act(), next: 'U_x_entry' },
       {
         label: `The family photos on the shelf.`,
-        requires: function (d) { return leadOf(d) === 'reyes' && d.clues.indexOf('C_HAND') === -1 && !d.flags.photos_done && !d.flags.scene_sealed; },
+        requires: { notFlags: ['photos_done', 'scene_sealed'] },
         effects: act(),
         next: 'U_x_photos'
       },
@@ -83,26 +83,35 @@
 
   S.U_x_desk = {
     place: `Sam's basement office`,
-    onEnter: [
-      { set: { desk_done: true }, clue: ['C_NOTE'], journal: [`Sam's note: "I'm sorry, I couldn't take it any longer. I had to do it. Love," and then a violent downward drag of the pen where the signature should be.`] },
-      { if: { lead: 'john' }, clue: ['C_HAND'], set: { hand_known: true }, journal: [`The pistol was in Sam's right hand and the pen on the right of the desk. Sam is left-handed.`] }
-    ],
+    onEnter: { set: { desk_done: true } },
     text: [
-      `The note is short. I'm sorry, I couldn't take it any longer. I had to do it. Love, and then the beginning of an S that is not a letter at all but a hard dragging line down and off the edge of the paper, as if the pen had been torn away mid-stroke.`,
-      `The pen sits uncapped on the right side of the desk. The pistol is in Sam's right hand.`,
-      { t: `Sam is left-handed. He wrote left-handed, ate left-handed, swung a bat left-handed. His father knows it the way he knows his own name. A left-handed man did not put that pistol in his right hand, and he did not leave that pen where he could not reach it.`, if: { lead: 'john' } },
-      { t: `Reyes has seen this picture a dozen times: a veteran, a note, a gun. But the dragged letter bothers him. People who write a note and mean it usually finish it.`, if: { lead: 'reyes' } }
+      `Sam's desk is the neatest thing in the room. A sheet of lined paper lies squared in the middle of the blotter. A birthday card in a pink envelope leans against the lamp base. The pen is uncapped on the right side of the blotter, and the pistol is in Sam's right hand, where it fell.`
     ],
     choices: [
-      { label: `Lift the note to read it closer.`, requires: { lead: 'john' }, effects: { set: { touched_note: true } }, next: 'U_loop' },
-      { label: `Read it where it lies.`, requires: { lead: 'john' }, next: 'U_loop' }
-    ],
-    next: 'U_loop'
+      { label: `Read the note where it lies.`, next: 'U_x_note' },
+      { label: `Pick up the note and read it closer.`, requires: { lead: 'john' }, effects: { set: { touched_note: true } }, next: 'U_x_note' },
+      { label: `Open the birthday card.`, next: 'U_x_card' },
+      { label: `Step back from the desk.`, next: 'U_loop' }
+    ]
+  };
+
+  S.U_x_note = {
+    place: `Sam's basement office`,
+    text: [`The sheet is a page from a legal pad. The ink is blue.`],
+    prop: { type: 'evidence', ref: 'E_note', closeLabel: `Put the note down.` },
+    next: 'U_x_desk'
+  };
+
+  S.U_x_card = {
+    place: `Sam's basement office`,
+    text: [`The envelope is not sealed. The card inside has a hot air balloon on the front.`],
+    prop: { type: 'evidence', ref: 'E_card', closeLabel: `Put the card back.` },
+    next: 'U_x_desk'
   };
 
   S.U_x_floor = {
     place: `Sam's basement office`,
-    onEnter: { set: { floor_done: true }, clue: ['C_STRUGGLE'], journal: [`The desk lamp was knocked over, there is a scuffed rubber heel mark on the floor, and Sam's left knuckles are bruised. His right hand is unmarked. Something happened in this room.`] },
+    onEnter: { set: { floor_done: true }, clue: ['C_STRUGGLE'], journal: [`The desk lamp was knocked over, there is a scuffed rubber heel mark on the floor, and Sam's left knuckles are bruised. His right hand is unmarked.`] },
     text: [
       `The lamp lies on its side, its cord pulled taut across the floorboards. Beside the chair is a long black scuff, the kind a rubber heel leaves when someone braces against a shove.`,
       `Sam's left hand rests on his thigh, the knuckles purple and split. The right hand, the one holding the pistol, is clean. No bruise, no scratch, not so much as a torn nail.`,
@@ -128,39 +137,17 @@
 
   S.U_x_photos = {
     place: `Sam's basement office`,
-    onEnter: { set: { photos_done: true, hand_known: true }, clue: ['C_HAND'], journal: [`The family photos on Sam's shelf all show him doing things with his left hand: swinging a bat, grilling, signing a card. Sam was left-handed. The pistol was in his right.`] },
-    text: [
-      `Reyes works his way along the shelf. Sam at a barbecue, a fork in his left hand. Sam at a ballgame, a bat on his left shoulder. A birthday card on the desk signed in a hard left-leaning scrawl, and a child's crayon drawing taped beside it, every letter pointing the wrong way.`,
-      `He looks back at the chair, at the pistol in the dead man's right hand, and at a pen laid down on the wrong side of the desk. Nobody makes a mistake that perfect on their own.`
-    ],
+    onEnter: { set: { photos_done: true } },
+    text: [`One whole wall of the basement is shelves, and half of the shelves are photographs in cheap frames, taken down one at a time and set in a row.`],
+    prop: { type: 'evidence', ref: 'E_photos', closeLabel: `Put them back.` },
     next: 'U_loop'
   };
 
   S.U_x_phone = {
     place: `Sam's basement office`,
     onEnter: { set: { phone_done: true } },
-    text: [`Sam's BlackBerry lies face up beside the keyboard. Its screen is dark. The call log has been wiped clean, every entry deleted. The messages are still there.`],
-    prop: {
-      type: 'blackberry',
-      closeLabel: `Put the phone down.`,
-      messages: [
-        {
-          id: 'unknown', dir: 'IN', who: 'Unknown', subject: '', time: 'Fri 10:14 PM',
-          body: [`Outside. Let me in the side door.`],
-          effects: { clue: ['C_TEXT'], journal: [`A text arrived on Sam's phone at 10:14 PM Friday from a number with no name: "Outside. Let me in the side door." There is no reply.`] }
-        },
-        {
-          id: 'to_rachel', dir: 'OUT', who: 'To: Rachel', subject: '', time: 'Fri 9:30 PM',
-          body: [`Tell her yes, pancakes tomorrow. Finishing a file. Love you both.`],
-          effects: {}
-        },
-        {
-          id: 'from_rachel', dir: 'IN', who: 'Rachel', subject: '', time: 'Fri 8:40 PM',
-          body: [`Marley won't sleep. She wants to know if you'll still make the birthday pancakes. xo`],
-          effects: {}
-        }
-      ]
-    },
+    text: [`Sam's BlackBerry lies face up beside the keyboard. The screen is dark until it is touched.`],
+    prop: { type: 'evidence', ref: 'E_phone', closeLabel: `Put the phone down.` },
     next: 'U_loop'
   };
 

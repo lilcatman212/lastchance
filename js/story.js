@@ -2,7 +2,7 @@
   'use strict';
 
   var PREF = 'lastshift.story';
-  var RESET = { scenes: {}, characters: {}, clues: {}, cards: {}, choiceLines: {}, config: null, art: null, roles: null, meta: null };
+  var RESET = { scenes: {}, characters: {}, clues: {}, evidence: {}, cards: {}, choiceLines: {}, config: null, art: null, roles: null, meta: null };
   var manifest = null;
   var current = null;
   var queue = Promise.resolve();

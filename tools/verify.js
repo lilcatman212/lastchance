@@ -11,7 +11,7 @@ const sandbox = { window: { GAME: { scenes: {}, characters: {} } } };
 sandbox.window.window = sandbox.window;
 vm.createContext(sandbox);
 
-const files = ['meta', 'characters', 'clues', 'config'].map(f => story.file(f)).concat(story.scenes());
+const files = ['meta', 'characters', 'clues', 'config'].concat(fs.existsSync(story.file('evidence')) ? ['evidence'] : []).map(f => story.file(f)).concat(story.scenes());
 
 files.forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f }));
 
@@ -58,7 +58,20 @@ const usedFlags = new Map();
     if (Array.isArray(node[key])) node[key].forEach(f => { if (!usedFlags.has(f)) usedFlags.set(f, id); });
   });
   Object.keys(node).forEach(k => { if (typeof node[k] === 'object') scan(node[k], id); });
-})(Object.keys(scenes).map(id => scenes[id]), 'scenes');
+})(Object.keys(scenes).map(id => scenes[id]).concat(Object.values(G.evidence || {})), 'scenes');
+
+// Evidence items must exist and every picture they show must be on disk.
+const evidence = G.evidence || {};
+Object.keys(scenes).forEach(id => {
+  const p = scenes[id].prop;
+  if (p && p.type === 'evidence' && !evidence[p.ref]) errors.push(`${id}: unknown evidence ${p.ref}`);
+});
+(function pictures(node, id) {
+  if (Array.isArray(node)) { node.forEach(n => pictures(n, id)); return; }
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.src === 'string' && !fs.existsSync(path.join(root, node.src))) errors.push(`${id}: missing picture ${node.src}`);
+  Object.keys(node).forEach(k => { if (typeof node[k] === 'object') pictures(node[k], id); });
+})(Object.values(evidence), 'evidence');
 
 usedFlags.forEach((where, flag) => {
   if (!setFlags.has(flag)) errors.push(`flag "${flag}" is checked but never set`);

@@ -21,8 +21,10 @@
     [`U_hub|Call it in. That is enough for now.`]: [`That's enough. I've seen what I needed to see.`, `Time to call the police.`],
     [`U_hub|Wait outside for Rachel's car.`]: [`I'll wait outside for Rachel.`, `She'll be here any minute.`],
 
-    [`U_x_desk|Lift the note to read it closer.`]: [`I need to read this properly.`, `Just for a second. I'll put it right back.`],
-    [`U_x_desk|Read it where it lies.`]: [`Don't touch it. Read it where it is.`, `Look, but don't move a thing.`],
+    [`U_x_desk|Pick up the note and read it closer.`]: [`I need to read this properly.`, `Just for a second. I'll put it right back.`],
+    [`U_x_desk|Read the note where it lies.`]: [`Don't touch it. Read it where it is.`, `Look, but don't move a thing.`],
+    [`U_x_desk|Open the birthday card.`]: [`That card is for Marley.`, `He had it ready before anyone came.`],
+    [`U_x_desk|Step back from the desk.`]: [`That's enough of the desk.`, `Let's look at something else.`],
     [`U_x_floor|Pick up the torn button.`]: [`That button isn't Sam's.`, `I'm taking a closer look.`],
     [`U_x_floor|Leave the button where it is.`]: [`Leave it. Somebody else needs to see where it fell.`, `I'll remember exactly where it is.`],
 
@@ -59,7 +61,7 @@
     [`U_rachel_relay|Persuade Rachel to give the laptop to Reyes.`]: [`Rachel, I need you to trust this man.`, `Give him Sam's laptop. Please.`],
     [`U_rachel_relay|Take the laptop yourself and tell no one.`]: [`Leave the laptop with me, Rachel.`, `I'll make sure it stays safe.`],
 
-    [`U_elena_john|Tell her about the pistol in the wrong hand and the dragged S.`]: [`My son was left-handed. The gun was in his right.`, `He never finished signing that note.`],
+    [`U_elena_john|Tell her about the pistol in his right hand and the dragged S.`]: [`The gun was in my son's right hand.`, `And the note stops at a line dragged off the page.`],
     [`U_elena_john|Tell her you are his father and you will not leave without an answer.`]: [`I'm his father, Ms. Rostova.`, `I'll sit here all night if I have to.`],
     [`U_elena_case|Hand over the logs and tell him about the Army address.`]: [`Take all of it, Detective.`, `And you should know where the files came from.`],
     [`U_elena_case|Hand over the logs and say nothing about where the files came from.`]: [`You may have the logs.`, `Read them carefully. I would rather not guess aloud.`],
@@ -91,8 +93,8 @@
     [`U_map|Name Marcus Vance to the review.`]: [`I think it comes down to Marcus Vance.`, `He lied about Friday and I can't ignore that.`],
     [`U_map|Accept the ruling and let the case close.`]: [`I can't carry this any further.`, `Let it close.`],
     [`U_map|Drive to New Jersey to find Devon Brooks.`]: [`The files came from inside the Army.`, `There's a man in New Jersey who knows who sent them.`],
-    [`U_me_call|Tell the examiner Sam was left-handed.`]: [`Doctor, there's something you need to know.`, `Sam was left-handed. Every part of him was.`],
-    [`U_me_call|Say nothing about the hand.`]: [`Thank you, Doctor.`, `Go ahead and sign it.`],
+    [`U_me_call|Tell the examiner about the family photographs and the birthday card.`]: [`Doctor, there are photographs on my son's shelf.`, `And a card he signed for his daughter. Please look at both.`],
+    [`U_me_call|Say nothing about the photographs and the card.`]: [`Thank you, Doctor.`, `Go ahead and sign it.`],
     [`U_me_call|Listen to the preliminary findings.`]: [`I'm listening, Doctor.`, `Tell me what you found.`],
     [`U_accuse_marcus|Put Marcus Vance's name in front of the review.`]: [`Write his name down.`, `Marcus Vance is who we give them.`],
     [`U_accuse_marcus|Hold off for now.`]: [`Not yet.`, `I want to be surer before a name goes in that file.`],

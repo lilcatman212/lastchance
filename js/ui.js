@@ -239,6 +239,13 @@
     start();
   }
 
+  // The journal closes while the item is open, then comes back so nothing is lost.
+  function lookAgain(id, roleIds) {
+    var dlg = $('dlg-journal');
+    if (dlg.open) dlg.close();
+    Props.open({ type: 'evidence', ref: id, closeLabel: 'Put it back' }, function () { openJournal(roleIds); }, { readOnly: true });
+  }
+
   // `roleIds` limits private notes to the roles this player holds; single player shows them all.
   function openJournal(roleIds) {
     var list = $('journal-list');
@@ -250,7 +257,25 @@
       if (!Array.isArray(roleIds) || roleIds.indexOf(r) !== -1) secret = secret.concat(priv[r]);
     });
     entries = entries.concat(secret);
-    if (!entries.length) {
+    var evidence = (State.data.evidence || []).filter(function (id) { return window.GAME.evidence && window.GAME.evidence[id]; });
+    if (evidence.length) {
+      var head = document.createElement('li');
+      head.className = 'evidence-head';
+      head.textContent = 'Evidence you have seen. Tap to look again.';
+      list.appendChild(head);
+      evidence.forEach(function (id) {
+        var li = document.createElement('li');
+        li.className = 'evidence-item';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn evidence-btn';
+        b.textContent = window.GAME.evidence[id].label;
+        b.addEventListener('click', function () { lookAgain(id, roleIds); });
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+    }
+    if (!entries.length && !evidence.length) {
       var e = document.createElement('li');
       e.className = 'empty';
       e.textContent = 'Nothing yet.';
@@ -416,6 +441,7 @@
     showScreen: show,
     clockText: clockText,
     openJournal: openJournal,
+    lookAt: function (spec) { Props.open(spec, null, { readOnly: true }); },
     openPeople: openPeople,
     syncSound: syncSound,
     showGame: function () { show('screen-game'); syncSound(); },

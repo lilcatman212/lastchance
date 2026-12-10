@@ -5,6 +5,7 @@
   var inner;
   var doneCb = null;
   var closing = false;
+  var readOnly = false;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -13,8 +14,9 @@
     return e;
   }
 
+  // Looking again from the journal never records clues a second time.
   function applyFx(fx) {
-    if (!fx) return;
+    if (!fx || readOnly) return;
     State.apply(fx);
     State.save();
   }
@@ -35,7 +37,7 @@
     }
 
     function showMessage(m, row) {
-      if (!isRead(m.id)) {
+      if (!isRead(m.id) && !readOnly) {
         State.data.read.push(m.id);
         applyFx(m.effects);
         row.classList.add('read');
@@ -181,16 +183,254 @@
     hit.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } });
   };
 
+  /* ---------- Evidence: items the player studies and draws their own conclusions from ---------- */
+
+  // Each item is recorded once, the first time the lead looks, so a second look changes nothing.
+  function seenOnce(id) {
+    if (readOnly || !id) return true;
+    var read = State.data.read = State.data.read || [];
+    if (read.indexOf(id) !== -1) return false;
+    read.push(id);
+    return true;
+  }
+
+  function img(src, alt, cls) {
+    var i = el('img', cls || '');
+    i.src = src;
+    i.alt = alt || '';
+    i.draggable = false;
+    return i;
+  }
+
+  function photoGrid(items, cls) {
+    var grid = el('div', 'photo-grid ' + (cls || ''));
+    items.forEach(function (p, n) {
+      var fig = el('button', 'photo');
+      fig.type = 'button';
+      fig.style.setProperty('--tilt', ((n % 3) - 1) * 1.4 + 'deg');
+      fig.appendChild(img(p.src, p.alt));
+      if (p.caption) fig.appendChild(el('span', 'photo-cap', p.caption));
+      fig.addEventListener('click', function () {
+        if (seenOnce(p.id)) applyFx(p.effects);
+        grid.classList.toggle('zoomed', !fig.classList.contains('big'));
+        Array.prototype.forEach.call(grid.children, function (c) { c.classList.remove('big'); });
+        if (grid.classList.contains('zoomed')) fig.classList.add('big');
+      });
+      grid.appendChild(fig);
+    });
+    return grid;
+  }
+
+  var EVIDENCE = {};
+
+  // Handwriting drawn in code so the words stay readable; a backhand slant and smear are part of the paper itself.
+  EVIDENCE.document = function (ev, host) {
+    var wrap = el('div', 'doc-wrap');
+    var paper = el('div', 'doc doc-' + ev.paper);
+    if (ev.paper === 'card') {
+      var cover = el('div', 'doc-cover');
+      cover.innerHTML = '<svg viewBox="0 0 200 150" aria-hidden="true"><g stroke="#1a1612" stroke-width="2">' +
+        '<ellipse cx="55" cy="52" rx="22" ry="28" fill="#c0553b"/><ellipse cx="100" cy="40" rx="22" ry="28" fill="#e3c27d"/>' +
+        '<ellipse cx="145" cy="54" rx="22" ry="28" fill="#5d8f87"/>' +
+        '<path d="M55 80 C60 110 90 120 100 140 M100 68 C98 100 110 118 100 140 M145 82 C140 110 112 120 100 140" fill="none"/></g></svg>' +
+        '<p class="doc-print">Happy Birthday</p>';
+      var inside = el('div', 'doc-inside hidden');
+      (ev.lines || []).forEach(function (t, i, all) {
+        var p = el('p', 'doc-hand', t);
+        if (i === all.length - 1) p.classList.add('smear');
+        inside.appendChild(p);
+      });
+      var flip = el('button', 'btn doc-flip', 'Open the card');
+      flip.type = 'button';
+      flip.addEventListener('click', function () {
+        var open = inside.classList.toggle('hidden');
+        cover.classList.toggle('hidden', !open);
+        flip.textContent = open ? 'Open the card' : 'Close the card';
+      });
+      paper.appendChild(cover);
+      paper.appendChild(inside);
+      wrap.appendChild(paper);
+      wrap.appendChild(flip);
+    } else {
+      (ev.lines || []).forEach(function (t) { paper.appendChild(el('p', 'doc-hand', t)); });
+      var s = el('div', 'doc-drag');
+      s.innerHTML = '<svg viewBox="0 0 120 220" aria-hidden="true"><path d="M80 36 C58 2 20 26 34 56 C44 80 90 78 88 112 C86 132 62 140 54 132 L62 300" fill="none" stroke="#1d2a4d" stroke-width="5" stroke-linecap="round"/></svg>';
+      paper.appendChild(s);
+      wrap.appendChild(paper);
+    }
+    host.appendChild(wrap);
+  };
+
+  EVIDENCE.photos = function (ev, host) {
+    host.appendChild(photoGrid(ev.items || [], 'photo-shelf'));
+  };
+
+  var PHONE_ICONS = {
+    messages: '<path d="M3 6h18v12H3zM3 6l9 7 9-7"/>',
+    calls: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    contacts: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    photos: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>',
+    notes: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>'
+  };
+
+  function appIcon(id) {
+    var w = el('span', 'bb-ico');
+    w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (PHONE_ICONS[id] || '') + '</svg>';
+    return w;
+  }
+
+  // A whole phone to click through: every app is real, and nothing says which parts matter.
+  EVIDENCE.phone = function (ev, host) {
+    var dev = el('div', 'bb');
+    dev.appendChild(el('div', 'bb-brand', 'BlackBerry'));
+    var screen = el('div', 'bb-screen');
+    var status = el('div', 'bb-status');
+    var title = el('span', '', 'Home');
+    var home = el('button', 'bb-home', 'Home');
+    home.type = 'button';
+    status.appendChild(title);
+    status.appendChild(home);
+    screen.appendChild(status);
+    var body = el('div', 'bb-body');
+    screen.appendChild(body);
+    dev.appendChild(screen);
+    var keys = el('div', 'bb-keys');
+    for (var i = 0; i < 20; i++) keys.appendChild(el('span', 'bb-key'));
+    dev.appendChild(keys);
+    dev.appendChild(el('div', 'bb-ball'));
+    host.appendChild(dev);
+
+    function once(item) { if (seenOnce(item.id)) applyFx(item.effects); }
+
+    function row(main, sub, onClick) {
+      var r = el('button', 'app-row');
+      r.type = 'button';
+      r.appendChild(el('span', 'app-main', main));
+      if (sub) r.appendChild(el('span', 'app-sub', sub));
+      if (onClick) r.addEventListener('click', onClick); else r.disabled = true;
+      return r;
+    }
+
+    var APPS = {
+      messages: function (app, out) { out.appendChild(mailReader({ messages: app.messages }, 'bb')); },
+      calls: function (app, out) {
+        if (!app.entries || !app.entries.length) { out.appendChild(el('p', 'app-empty', app.empty || 'No calls.')); return; }
+        app.entries.forEach(function (c) { out.appendChild(row(c.who, c.when + (c.note ? ' \u00b7 ' + c.note : ''), function () { once(c); })); });
+      },
+      contacts: function (app, out) {
+        var detail = el('div', 'app-detail hidden');
+        var list = el('div', 'app-list');
+        app.people.forEach(function (p) {
+          list.appendChild(row(p.name, p.group || '', function () {
+            once(p);
+            detail.innerHTML = '';
+            detail.appendChild(el('h4', '', p.name));
+            (p.lines || []).forEach(function (t) { detail.appendChild(el('p', '', t)); });
+            var back = el('button', 'mail-back', 'Back');
+            back.type = 'button';
+            back.addEventListener('click', function () { detail.classList.add('hidden'); list.classList.remove('hidden'); });
+            detail.appendChild(back);
+            list.classList.add('hidden');
+            detail.classList.remove('hidden');
+          }));
+        });
+        out.appendChild(list);
+        out.appendChild(detail);
+      },
+      photos: function (app, out) { out.appendChild(photoGrid(app.items || [], 'photo-phone')); },
+      calendar: function (app, out) {
+        (app.days || []).forEach(function (d) {
+          out.appendChild(el('h4', 'app-day', d.when));
+          d.items.forEach(function (it) { out.appendChild(row(it.what, it.time, function () { once(it); })); });
+        });
+      },
+      notes: function (app, out) {
+        var detail = el('div', 'app-detail hidden');
+        var list = el('div', 'app-list');
+        app.notes.forEach(function (n) {
+          list.appendChild(row(n.title, '', function () {
+            once(n);
+            detail.innerHTML = '';
+            detail.appendChild(el('h4', '', n.title));
+            n.body.forEach(function (t) { detail.appendChild(el('p', '', t)); });
+            var back = el('button', 'mail-back', 'Back');
+            back.type = 'button';
+            back.addEventListener('click', function () { detail.classList.add('hidden'); list.classList.remove('hidden'); });
+            detail.appendChild(back);
+            list.classList.add('hidden');
+            detail.classList.remove('hidden');
+          }));
+        });
+        out.appendChild(list);
+        out.appendChild(detail);
+      }
+    };
+
+    function showHome() {
+      title.textContent = 'Home';
+      home.classList.add('hidden');
+      body.innerHTML = '';
+      var grid = el('div', 'bb-apps');
+      ev.apps.forEach(function (app) {
+        var b = el('button', 'bb-app');
+        b.type = 'button';
+        b.appendChild(appIcon(app.kind));
+        b.appendChild(el('span', '', app.name));
+        b.addEventListener('click', function () { showApp(app); });
+        grid.appendChild(b);
+      });
+      body.appendChild(grid);
+    }
+
+    function showApp(app) {
+      title.textContent = app.name;
+      home.classList.remove('hidden');
+      body.innerHTML = '';
+      var pane = el('div', 'bb-pane');
+      APPS[app.kind](app, pane);
+      body.appendChild(pane);
+    }
+
+    home.addEventListener('click', showHome);
+    showHome();
+  };
+
+  BUILD.evidence = function (spec, host) {
+    var ev = (window.GAME.evidence || {})[spec.ref];
+    if (!ev) return;
+    if (!readOnly) {
+      applyFx({ evidence: [spec.ref] });
+      applyFx(ev.effects);
+    }
+    EVIDENCE[ev.kind](ev, host);
+  };
+
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
   }
 
-  function open(spec, done) {
+  function titleOf(spec) {
+    var ev = spec.type === 'evidence' && (window.GAME.evidence || {})[spec.ref];
+    return ev ? ev.label : '';
+  }
+
+  // opts.readOnly: look at an item again without recording anything.
+  function open(spec, done, opts) {
     root = document.getElementById('prop');
     inner = document.getElementById('prop-inner');
     inner.innerHTML = '';
     closing = false;
     doneCb = done;
+    readOnly = !!(opts && opts.readOnly);
+
+    var bar = el('div', 'prop-bar');
+    bar.appendChild(el('span', 'prop-title', titleOf(spec)));
+    var x = el('button', 'btn prop-x', spec.closeLabel || 'Close');
+    x.type = 'button';
+    x.addEventListener('click', function () { close(); });
+    bar.appendChild(x);
+    inner.appendChild(bar);
 
     BUILD[spec.type](spec, inner);
 
@@ -223,6 +463,7 @@
       var cb = doneCb;
       doneCb = null;
       closing = false;
+      readOnly = false;
       if (cb) cb();
     }, reduce ? 0 : 560);
   }

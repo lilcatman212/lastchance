@@ -41,7 +41,7 @@
     onEnter: {
       journalPrivate: {
         john: [
-          `Sam said Marley writes with her left hand, "like me." Sam is left-handed, and always has been.`,
+          `Sam said Marley writes with her left hand, "like me."`,
           `Sam said he had a file to finish tonight, something he should have dealt with years ago, and that it was not exactly work.`,
           `Sam said a buddy might stop by later. He did not say who.`
         ]

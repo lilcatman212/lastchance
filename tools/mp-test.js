@@ -306,7 +306,7 @@ async function live() {
     const sawScene = (id) => until(() => [a, b, c].every(x => x.room.scene && x.room.scene.id === id), id);
 
     a.send(scene('P1', {
-      flags: { shown: 1, priv_hidden: 1 }, journal: ['shared note'], cp: { H: { n: 1, state: {} } },
+      flags: { shown: 1, priv_hidden: 1 }, journal: ['shared note'], evidence: ['E_test'], cp: { H: { n: 1, state: {} } },
       priv: { [RA]: ['beth only'], [RB]: ['marcus only'] }, lead: RB, time: 5
     }, {
       beats: [{ type: 'narr', text: 'Public.' }, { type: 'narr', text: 'Only Beth reads this.', who: RA, only: [RA] }],
@@ -328,10 +328,17 @@ async function live() {
       assert.strictEqual(b.room.state.flags, undefined);
       assert.strictEqual(b.room.state.cp, undefined);
       assert.deepStrictEqual(b.room.state.journal, ['shared note']);
+      assert.deepStrictEqual(b.room.state.evidence, ['E_test']);
     });
     const seqP1 = b.room.scene.seq;
     a.send({ type: 'advance', seq: seqP1, cursor: 0 });
     await until(() => a.room.scene.cursor === 1, 'to the private line');
+    const lockBase = a.chosen.length;
+    b.send({ type: 'choose', seq: seqP1, index: 0 });
+    await wait(100);
+    check('live: options stay locked while a player still has a line to read', () => assert.strictEqual(a.chosen.length, lockBase));
+    b.send({ type: 'advance', seq: seqP1, cursor: 1 });
+    await until(() => a.room.scene.cursor === 2, 'after the private line');
     check('live: only the owner sees the options of their own decision', () => {
       assert.deepStrictEqual(b.room.scene.choices.map(x => x.label), ['Tell the truth', 'Hold it back']);
       assert.deepStrictEqual(c.room.scene.choices.map(x => x.label), ['', '']);
@@ -351,9 +358,24 @@ async function live() {
     await until(() => a.chosen.length === before + 1, 'owner choice');
     check('live: the owner decides and the narrator receives it', () => assert.strictEqual(a.chosen[before].index, 1));
 
+    // One way forward: the last reader's Continue moves the story on by itself.
+    a.send(scene('P1b', {}, { beats: [{ type: 'narr', text: 'Quiet.' }, { type: 'say', who: RA, text: 'Go on.' }], choices: [{ label: 'Go' }] }));
+    await sawScene('P1b');
+    const seqP1b = b.room.scene.seq;
+    const beforeSingle = a.chosen.length;
+    a.send({ type: 'advance', seq: seqP1b, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'single scene, narrator turn');
+    await wait(100);
+    check('live: the narrator turn alone does not move a one-option scene on', () => assert.strictEqual(a.chosen.length, beforeSingle));
+    b.send({ type: 'advance', seq: seqP1b, cursor: 1 });
+    await until(() => a.chosen.length === beforeSingle + 1, 'single scene moves on');
+    check('live: the last reader moves a one-option scene on', () => assert.strictEqual(a.chosen[beforeSingle].index, 0));
+
     a.send(scene('P2', {}, { beats: [{ type: 'say', who: RB, text: 'Well.' }], choices: [{ label: 'One' }, { label: 'Two' }], choiceOwner: RB }));
     await sawScene('P2');
     const seqP2 = a.room.scene.seq;
+    c.send({ type: 'advance', seq: seqP2, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'P2 line read');
     const beforePush = a.chosen.length;
     b.send({ type: 'push', seq: seqP2 });
     await wait(100);
@@ -364,6 +386,7 @@ async function live() {
 
     a.send(scene('P3', {}, { beats: [{ type: 'narr', text: 'Nobody plays Josh.' }], choices: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }], choiceOwner: RD }));
     await sawScene('P3');
+    a.send({ type: 'advance', seq: a.room.scene.seq, cursor: 0 });
     const beforeRandom = a.chosen.length;
     await until(() => a.chosen.length === beforeRandom + 1, 'game decides');
     check('live: a role nobody plays decides at random', () => assert([0, 1, 2].includes(a.chosen[beforeRandom].index)));
@@ -372,6 +395,8 @@ async function live() {
     a.send(scene('P4', { lead: RB }, { beats: [{ type: 'narr', text: 'Who decides?' }], choices: [{ label: 'One' }, { label: 'Two' }] }));
     await sawScene('P4');
     const seqP4 = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqP4, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'P4 line read');
     const beforeLead = a.chosen.length;
     b.send({ type: 'choose', seq: seqP4, index: 0 });
     await wait(100);

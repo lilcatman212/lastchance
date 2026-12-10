@@ -94,7 +94,7 @@
     var mid = h('div', 'nav-mid');
     refs.navGo.type = 'button';
     refs.navGo.appendChild(icon('go'));
-    refs.navGo.addEventListener('click', function () { if (last && canAdvance(last.room, last.you)) advance(last.room); });
+    refs.navGo.addEventListener('click', function () { if (last) press(last.room, last.you); });
     mid.appendChild(refs.navGo);
     mid.appendChild(refs.navCap);
     row.appendChild(refs.navLeft);
@@ -128,10 +128,8 @@
     toolKey = key;
     var tabs = [];
     if (roles.length) tabs.push(tab('cards', 'Cards', openCards, roles.length > 1 ? roles.length : 0));
-    if (isLead) {
-      tabs.push(tab('journal', 'Journal', function () { UI.openJournal(myRoles(room, you).map(function (r) { return r.id; })); }));
-      tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
-    }
+    tabs.push(tab('journal', 'Journal', function () { UI.openJournal(myRoles(room, you).map(function (r) { return r.id; })); }));
+    if (isLead) tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
     if (isNarrator) {
       tabs.push(tab('settings', 'Settings', openSettings));
       tabs.push(tab('menu', 'Menu', function () { document.getElementById('dlg-menu').showModal(); }));
@@ -203,6 +201,21 @@
     MPNet.send({ type: 'advance', seq: s.seq, cursor: s.cursor });
   }
 
+  // One way forward and nothing to decide: no sheet, the nav button moves the story on.
+  function isSingle(s) {
+    return !!s && s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner;
+  }
+
+  function canMoveOn(room, you) {
+    var s = room.scene;
+    return !!s && !room.paused && s.chosen === null && s.cursor >= s.beats.length && isSingle(s) && you === room.narratorId;
+  }
+
+  function press(room, you) {
+    if (canAdvance(room, you)) advance(room);
+    else if (canMoveOn(room, you)) MPNet.send({ type: 'choose', seq: room.scene.seq, index: 0 });
+  }
+
   function renderScript(room, you) {
     var s = room.scene;
     var end = turnEnd(room);
@@ -234,6 +247,9 @@
       status = 'Waiting for the narrator to begin\u2026';
     } else if (room.paused) {
       status = 'Paused. The narrator is offline.';
+    } else if (s.cursor >= s.beats.length && isSingle(s) && s.chosen === null) {
+      if (you === room.narratorId) { enabled = true; cap = 'Continue'; status = 'Move the story on'; }
+      else status = nameOf(room, room.narratorId) + ' moves the story on\u2026';
     } else if (s.cursor >= s.beats.length) {
       cap = 'Options';
       status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026'
@@ -242,23 +258,20 @@
       var beat = s.beats[s.cursor];
       var owner = ownerOf(room, beat);
       var lastTurn = turnEnd(room) >= s.beats.length;
-      var optionsOpen = lastTurn && s.choices.length > 0 && !s.prop;
       var isNarrator = you === room.narratorId;
       if (owner === you) {
-        if (optionsOpen) {
-          cap = 'Options';
-          status = s.choiceOwner && room.assignments[s.choiceOwner] !== you ? Stage.nameOf(s.choiceOwner) + ' is deciding\u2026' : 'Read your part, then choose';
-        }
-        else { enabled = true; cap = 'Continue'; status = 'Your line: ' + speakerLabel(beat); }
+        enabled = true;
+        cap = 'Continue';
+        status = 'Your line: ' + speakerLabel(beat);
       } else {
         var who = owner === 'game' ? 'The game' : nameOf(room, owner);
         status = who + ' is reading\u2026';
-        if (isNarrator && !optionsOpen && owner !== 'game') {
+        if (isNarrator && owner !== 'game') {
           refs.navOverride.appendChild(button('Continue for ' + who, function () { advance(room); }, 'nav-pill'));
         }
       }
       if (isNarrator && !lastTurn) {
-        refs.navOverride.appendChild(button('Skip to options', function () { MPNet.send({ type: 'skip', seq: s.seq }); }, 'nav-pill'));
+        refs.navOverride.appendChild(button(isSingle(s) ? 'Skip ahead' : 'Skip to options', function () { MPNet.send({ type: 'skip', seq: s.seq }); }, 'nav-pill'));
       }
     }
     go.disabled = !enabled;
@@ -279,14 +292,17 @@
     var s = room.scene;
     refs.choices.innerHTML = '';
     var isNarrator = you === room.narratorId;
-    var open = s.cursor >= MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId);
+    var open = s.cursor >= s.beats.length;
 
     if (s.prop) {
       if (s.cursor < s.beats.length) return null;
       var examiner = MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
       refs.choices.appendChild(h('p', 'mp-wait', s.propDone ? 'The story continues...' : examiner === you
         ? 'Examine ' + s.prop.label + ' on your device. The story continues when you put it down.'
-        : nameOf(room, examiner) + ' is examining ' + s.prop.label + '. Wait until they are done.'));
+        : nameOf(room, examiner) + ' is examining ' + s.prop.label + '. You can look too while you wait.'));
+      if (!s.propDone && examiner !== you) {
+        refs.choices.appendChild(button('Look at ' + s.prop.label, function () { UI.lookAt(s.prop.spec); }, 'btn'));
+      }
       return null;
     }
 
@@ -297,7 +313,7 @@
       return null;
     }
 
-    // Options stay listed while the scene plays; the vote sheet takes over once the final turn begins.
+    // Options stay listed while the scene plays; the vote sheet takes over once every line has been read.
     if (!open && s.choices.length > 1 && !s.choiceOwner) {
       refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
       var preview = h('ul', 'mp-options');
@@ -314,11 +330,10 @@
   function voteShows(room, you) {
     var s = room.scene;
     if (!s || s.prop || !s.choices.length || s.chosen !== null) return false;
-    if (s.cursor < MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId)) return false;
+    if (s.cursor < s.beats.length) return false;
     // Everyone sees a character's own decision happening; only that character's player gets the options.
     if (s.choiceOwner) return true;
-    // A lone option is only the narrator's to confirm.
-    return s.choices.length > 1 || you === deciderId(room);
+    return !isSingle(s);
   }
 
   function renderOwned(room, you, sheet, was) {
@@ -368,7 +383,7 @@
       sheet.innerHTML = '';
       sheet.appendChild(h('div', 'vote-grip'));
       if (s.choiceOwner) return renderOwned(room, you, sheet, was);
-      sheet.appendChild(h('h3', 'vote-title', s.final ? 'The story is over' : multi ? 'What should you do?' : 'Ready to go on?'));
+      sheet.appendChild(h('h3', 'vote-title', s.final ? 'The story is over' : 'What should you do?'));
       var sub = '';
       var voters = room.players.filter(function (p) { return p.connected; });
       var voted = voters.filter(function (p) { return s.votes[p.id] !== undefined; });
@@ -757,7 +772,7 @@
     if (ev.key !== ' ' && ev.key !== 'Enter') return;
     var a = document.activeElement;
     if (a && a !== document.body) return;
-    if (canAdvance(last.room, last.you)) { ev.preventDefault(); advance(last.room); }
+    if (canAdvance(last.room, last.you) || canMoveOn(last.room, last.you)) { ev.preventDefault(); press(last.room, last.you); }
   });
 
   MPNet.listen(function (msg) {

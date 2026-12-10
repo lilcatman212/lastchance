@@ -21,6 +21,7 @@
       suspicion: 0,
       actions: (window.GAME.config && window.GAME.config.startActions) || 10,
       journal: [],
+      evidence: [],
       read: [],
       time: (window.GAME.meta && window.GAME.meta.startTime) || 0,
       met: ((window.GAME.meta && window.GAME.meta.startMet) || []).slice()
@@ -98,6 +99,8 @@
       }
       (fx.stamp || []).forEach(function (k) { d.flags[k] = d.actions; });
       (fx.journal || []).forEach(function (j) { self.addJournal(j); });
+      d.evidence = d.evidence || [];
+      (fx.evidence || []).forEach(function (e) { if (d.evidence.indexOf(e) === -1) d.evidence.push(e); });
       (fx.meet || []).forEach(function (m) { if (d.met.indexOf(m) === -1) d.met.push(m); });
     }
   };

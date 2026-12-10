@@ -163,7 +163,7 @@ function redactState(room, viewerId) {
   const isNarrator = viewerId === room.narratorId;
   const out = isNarrator || leadId(room) === viewerId
     ? Object.assign({}, st)
-    : { journal: st.journal, met: st.met, clues: st.clues, time: st.time, actions: st.actions, suspicion: st.suspicion, scene: st.scene, lead: st.lead, ending: st.ending };
+    : { journal: st.journal, evidence: st.evidence, met: st.met, clues: st.clues, time: st.time, actions: st.actions, suspicion: st.suspicion, scene: st.scene, lead: st.lead, ending: st.ending };
   if (!isNarrator) { delete out.cp; delete out.cpn; delete out.seen; }
   if (out.flags && !isNarrator) {
     out.flags = Object.keys(out.flags).reduce((acc, k) => { if (k.indexOf('priv_') !== 0) acc[k] = out.flags[k]; return acc; }, {});
@@ -302,9 +302,15 @@ function leadId(room) {
   return MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
 }
 
+// Options open only once every line has been read, so nobody loses a line they have to speak.
 function choicesOpen(room) {
   const s = room.scene;
-  return s.cursor >= MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId);
+  return s.cursor >= s.beats.length;
+}
+
+// One way forward and no decision to make: the last reader's Continue moves the story on.
+function isSingle(s) {
+  return s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner;
 }
 
 function chosenFor(room, index) {
@@ -479,6 +485,7 @@ function handle(ws, msg) {
       if (!s || msg.seq !== s.seq || msg.cursor !== s.cursor || s.cursor >= s.beats.length) return;
       if (!isNarrator && ownerOfBeat(room, s.beats[s.cursor]) !== me.id) return;
       s.cursor = MPRoles.runEnd(s.beats, room.assignments, room.narratorId, s.cursor);
+      if (s.chosen === null && isSingle(s) && s.cursor >= s.beats.length) chosenFor(room, 0);
       break;
     }
     case 'skip':
