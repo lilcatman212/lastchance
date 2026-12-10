@@ -133,6 +133,7 @@
 
   S.X_final = {
     place: 'Your apartment',
+    checkpoint: true,
     text: [
       'You are out of days. The funeral is tomorrow, and the case is exactly as far along as you have left it.',
       'You can name a killer now, or you can bury your wife and see who comes.'
@@ -188,6 +189,7 @@
     ],
     recap: true,
     ending: 'The killer walks',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 
@@ -204,6 +206,7 @@
     ],
     recap: true,
     ending: 'The wrong man',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 
@@ -220,6 +223,7 @@
     ],
     recap: true,
     ending: 'The easy answer',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 
@@ -234,6 +238,7 @@
     ],
     recap: true,
     ending: 'The wrong man',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 
@@ -249,6 +254,7 @@
     ],
     recap: true,
     ending: 'Grief makes fools',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 
@@ -399,6 +405,7 @@
     text: ['— Ending: Gone —'],
     recap: true,
     ending: 'Gone',
+    retry: ['X_final', 'H_hub'],
     end: true
   };
 })();

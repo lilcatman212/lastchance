@@ -25,6 +25,7 @@
     });
   }
 
+  var TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -173,7 +174,7 @@
     var pi = 0;
     var ci = 0;
     var step = STEP[speed];
-    $('hint').textContent = 'Click or press Space to skip';
+    $('hint').textContent = TOUCH ? 'Tap to skip' : 'Click or press Space to skip';
     $('hint').classList.remove('hidden');
     $('narrative').setAttribute('aria-busy', 'true');
     skipFn = finish;
@@ -215,7 +216,7 @@
         $('hint').classList.add('hidden');
         renderChoices(view.choices, onChoose);
       } else {
-        $('hint').textContent = 'Click or press Space to continue';
+        $('hint').textContent = TOUCH ? 'Tap to continue' : 'Click or press Space to continue';
         $('hint').classList.remove('hidden');
       }
     }

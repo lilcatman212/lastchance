@@ -37,7 +37,11 @@
     }
     if (s.recap) paragraphs = paragraphs.concat(recap().map(function (t) { return { t: t }; }));
     if (s.end) {
-      choices = [{ label: 'Return to title', action: 'title' }];
+      choices = [{ label: 'See final score', action: 'title' }];
+      if (s.retry) {
+        choices.unshift({ label: 'Start over', action: 'restart' });
+        choices.unshift({ label: 'Try again', action: 'retry' });
+      }
     }
     if (!choices.length) {
       choices = [{ label: 'Return to title', action: 'title' }];
@@ -51,6 +55,7 @@
       Engine.hook.scene({
         id: State.data.scene, place: place, paragraphs: paragraphs, choices: s.prop ? [] : choices, who: who, bg: bg,
         prop: s.prop || null,
+        final: !!s.end,
         once: !!s.once,
         proceed: function () { Engine.choose({ next: s.next }); }
       });
@@ -65,6 +70,38 @@
       return;
     }
     UI.showScene({ place: place, paragraphs: paragraphs, choices: choices, who: who, bg: bg }, Engine.choose);
+  }
+
+  function snapshot(d) {
+    var copy = JSON.parse(JSON.stringify(d));
+    delete copy.cp;
+    delete copy.cpn;
+    return copy;
+  }
+
+  // Checkpoints live in State.data so saves and multiplayer rooms carry them along.
+  function mark(id) {
+    var d = State.data;
+    d.cp = d.cp || {};
+    d.cpn = (d.cpn || 0) + 1;
+    d.cp[id] = { n: d.cpn, state: snapshot(d) };
+  }
+
+  function rewind(ids) {
+    var d = State.data;
+    var best = null;
+    (ids || []).forEach(function (id) {
+      var e = d.cp && d.cp[id];
+      if (e && (!best || e.n > best.entry.n)) best = { id: id, entry: e };
+    });
+    if (!best) return false;
+    var kept = {};
+    Object.keys(d.cp).forEach(function (k) { if (d.cp[k].n <= best.entry.n) kept[k] = d.cp[k]; });
+    State.data = JSON.parse(JSON.stringify(best.entry.state));
+    State.data.cp = JSON.parse(JSON.stringify(kept));
+    State.data.cpn = best.entry.n;
+    Engine.enter(best.id, true);
+    return true;
   }
 
   var Engine = {
@@ -86,6 +123,8 @@
       var s = scene(id);
       State.data.scene = id;
       if (!replay) State.apply(s.onEnter);
+      if (s.checkpoint && !replay) mark(id);
+      if (s.end) State.data.ending = id;
       State.save();
       if (s.route) {
         for (var i = 0; i < s.route.length; i++) {
@@ -103,8 +142,18 @@
 
     choose: function (c) {
       State.apply(c.effects);
+      if (c.action === 'retry') {
+        var target = scene(State.data.ending || State.data.scene).retry;
+        if (!rewind(target)) Engine.start();
+        return;
+      }
+      if (c.action === 'restart') {
+        Engine.start();
+        return;
+      }
       if (c.action === 'title') {
-        if (Engine.hook) Engine.hook.title(); else UI.showTitle();
+        if (Engine.hook) Engine.hook.title();
+        else Score.show(State.data, { label: 'Return to title', onClose: UI.showTitle });
         return;
       }
       Engine.enter(c.next);

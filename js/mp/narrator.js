@@ -34,7 +34,7 @@
         resume: resuming,
         state: State.data,
         scene: {
-          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats,
+          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
           prop: p.prop ? { type: p.prop.type, label: PROP_LABELS[p.prop.type] || 'an item', spec: p.prop } : null
         }

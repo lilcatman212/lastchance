@@ -233,11 +233,21 @@ async function live() {
     });
     await until(() => b.room.scene.id === 'S2', 'scene 2');
     const seq2 = b.room.scene.seq;
-    a.send({ type: 'reassign', seq: seq2, index: 0, role: 'marcus' });
-    await until(() => a.room.scene.beats[0].who === 'marcus', 'reassign');
+    b.send({ type: 'assign', role: 'doyle', playerId: b.you });
+    b.send({ type: 'settings', settings: { chooser: 'narrator', speed: 'slow' } });
+    await wait(100);
+    check('live: only the narrator changes roles and settings', () => {
+      assert.strictEqual(a.room.assignments.doyle, undefined);
+      assert.strictEqual(a.room.setup.chooser, 'vote');
+    });
+    a.send({ type: 'assign', role: 'doyle', playerId: c.you });
+    await until(() => a.room.assignments.doyle === c.you, 'assign');
     c.send({ type: 'advance', seq: seq2, cursor: 0 });
-    await until(() => a.room.scene.cursor === 1, 'reassigned turn');
-    check('live: a reassigned line goes to the new owner', () => assert.strictEqual(a.room.scene.cursor, 1));
+    await until(() => a.room.scene.cursor === 1, 'assigned turn');
+    check('live: a role handed to a player moves the line to them', () => assert.strictEqual(a.room.scene.cursor, 1));
+    a.send({ type: 'settings', settings: { speed: 'fast' } });
+    await until(() => a.room.setup.speed === 'fast', 'speed');
+    check('live: the narrator can change pace in play', () => assert.strictEqual(a.room.setup.speed, 'fast'));
 
     check('live: options open as soon as the only turn begins', () => assert.strictEqual(a.room.scene.cursor, 1));
     a.send({ type: 'vote', seq: seq2, index: 1 });
@@ -245,6 +255,16 @@ async function live() {
     c.send({ type: 'vote', seq: seq2, index: 0 });
     await until(() => a.chosen.length === 1, 'vote result');
     check('live: majority vote reaches the narrator', () => assert.strictEqual(a.chosen[0].index, 1));
+
+    a.send({
+      type: 'scene', state: { scene: 'END' },
+      scene: { id: 'END', place: 'Test', clock: '', bg: null, prop: null, final: true, beats: [{ type: 'narr', text: 'The end.' }], choices: [{ label: 'Try again' }, { label: 'Start over' }, { label: 'See final score' }] }
+    });
+    await until(() => b.room.scene.id === 'END', 'final scene');
+    b.send({ type: 'vote', seq: b.room.scene.seq, index: 0 });
+    c.send({ type: 'vote', seq: b.room.scene.seq, index: 0 });
+    await wait(100);
+    check('live: players cannot vote on the ending, only the narrator decides', () => assert.deepStrictEqual(a.room.scene.votes, {}));
 
     a.send({
       type: 'scene', state: { scene: 'S3' },

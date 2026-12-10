@@ -1,0 +1,9 @@
+{
+  "name": "Last Shift",
+  "short_name": "Last Shift",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0f11",
+  "theme_color": "#0e0f11"
+}

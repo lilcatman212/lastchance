@@ -16,15 +16,15 @@ const MPRoles = require('../js/mp/roles.js');
 const ROOT = path.join(__dirname, '..');
 const PORT = Number(process.env.PORT) || 3000;
 const ROOMS_DIR = process.env.ROOMS_DIR || path.join(__dirname, 'rooms');
-const REASSIGN_LOG = path.join(__dirname, 'reassign-log.jsonl');
 const STATIC_DIRS = ['css', 'js', 'data', 'assets'];
 const MAX_PLAYERS = 12;
 const ROOM_TTL_MS = 24 * 3600 * 1000;
 const CHOOSERS = ['narrator', 'vote', 'beth'];
 const ASSIGN_MODES = ['pick', 'random'];
+const SPEEDS = { fast: 0.6, normal: 1, slow: 1.7 };
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg'
 };
 
 const ctx = { window: {} };
@@ -156,9 +156,9 @@ function broadcast(room) {
 /* Lines for roles nobody claimed are played by the game: they show for a reading pause, then move on. */
 const gameTimers = new Map();
 
-function gamePause(text) {
+function gamePause(text, speed) {
   if (process.env.GAME_PAUSE_MS) return Number(process.env.GAME_PAUSE_MS);
-  return Math.min(15000, Math.max(2500, 1500 + 40 * text.length));
+  return (SPEEDS[speed] || 1) * Math.min(15000, Math.max(2500, 1500 + 40 * text.length));
 }
 
 function armGame(room) {
@@ -183,7 +183,7 @@ function armGame(room) {
     if (MPRoles.beatOwner(room.assignments, cur.beats[cur.cursor], room.narratorId) !== 'game') return;
     cur.cursor = MPRoles.runEnd(cur.beats, room.assignments, room.narratorId, cur.cursor);
     broadcast(room);
-  }, gamePause(text));
+  }, gamePause(text, room.setup.speed));
   gameTimers.set(room.code, { tag, timer });
 }
 
@@ -253,7 +253,7 @@ function sanitizeScene(m) {
     ? { type: m.prop.type.slice(0, 20), label: String(m.prop.label || '').slice(0, 80), spec: m.prop.spec } : null;
   return {
     id: m.id.slice(0, 60), place: String(m.place || '').slice(0, 120), bg: m.bg ? String(m.bg).slice(0, 60) : null,
-    clock: String(m.clock || '').slice(0, 60), beats, choices, prop
+    clock: String(m.clock || '').slice(0, 60), beats, choices, prop, final: !!m.final
   };
 }
 
@@ -268,7 +268,7 @@ function handle(ws, msg) {
     const p = newPlayer(name);
     const room = {
       code, created: Date.now(), updated: Date.now(), phase: 'lobby', hostId: p.id, narratorId: p.id,
-      setup: { narratorPlays: true, chooser: 'narrator', assignMode: 'pick' },
+      setup: { narratorPlays: true, chooser: 'narrator', assignMode: 'pick', speed: 'normal' },
       players: [p], assignments: {}, scene: null, state: null
     };
     rooms.set(code, room);
@@ -323,6 +323,7 @@ function handle(ws, msg) {
         if (typeof msg.setup.narratorPlays === 'boolean') room.setup.narratorPlays = msg.setup.narratorPlays;
         if (CHOOSERS.indexOf(msg.setup.chooser) !== -1) room.setup.chooser = msg.setup.chooser;
         if (ASSIGN_MODES.indexOf(msg.setup.assignMode) !== -1) room.setup.assignMode = msg.setup.assignMode;
+        if (SPEEDS[msg.setup.speed]) room.setup.speed = msg.setup.speed;
         pruneAssignments(room);
         break;
       case 'setNarrator':
@@ -392,18 +393,20 @@ function handle(ws, msg) {
       if (!isNarrator || !s || msg.seq !== s.seq) return;
       s.cursor = s.beats.length;
       break;
-    case 'reassign': {
-      if (!isNarrator || !s || msg.seq !== s.seq) return;
-      const b = s.beats[msg.index];
-      if (!b || (msg.role !== 'narrator' && ROLE_IDS.indexOf(msg.role) === -1) || (b.who || 'narrator') === msg.role) return;
-      const entry = { at: new Date().toISOString(), scene: s.id, index: msg.index, text: b.text.slice(0, 120), from: b.who || 'narrator', to: msg.role };
-      console.log('[reassign]', JSON.stringify(entry));
-      fs.appendFile(REASSIGN_LOG, JSON.stringify(entry) + '\n', () => {});
-      if (msg.role === 'narrator' && b.type === 'narr') delete b.who; else b.who = msg.role;
+    case 'settings':
+      if (!isNarrator || !msg.settings) return;
+      if (CHOOSERS.indexOf(msg.settings.chooser) !== -1) room.setup.chooser = msg.settings.chooser;
+      if (SPEEDS[msg.settings.speed]) room.setup.speed = msg.settings.speed;
+      break;
+    case 'assign': {
+      if (!isNarrator || ROLE_IDS.indexOf(msg.role) === -1) return;
+      if (msg.playerId === null) delete room.assignments[msg.role];
+      else if (poolOf(room).some(p => p.id === msg.playerId)) room.assignments[msg.role] = msg.playerId;
+      else return;
       break;
     }
     case 'vote': {
-      if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room)) return;
+      if (!s || msg.seq !== s.seq || s.chosen !== null || s.final || !choicesOpen(room)) return;
       if (room.setup.chooser !== 'vote' || s.choices.length < 2 || !s.choices[msg.index]) return;
       s.votes[me.id] = msg.index;
       tallyVotes(room);
@@ -411,7 +414,7 @@ function handle(ws, msg) {
     }
     case 'choose': {
       if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room) || !s.choices[msg.index]) return;
-      const allowed = isNarrator || (room.setup.chooser === 'beth' && s.choices.length > 1 && bethId(room) === me.id);
+      const allowed = isNarrator || (!s.final && room.setup.chooser === 'beth' && s.choices.length > 1 && bethId(room) === me.id);
       if (!allowed) return;
       chosenFor(room, msg.index);
       break;

@@ -105,6 +105,7 @@
 
   S.F1 = {
     place: 'Hope Street shelter, Washington Street',
+    checkpoint: true,
     text: [
       'He charges. A cot goes over. His shoulder is the size of a refrigerator.'
     ],
@@ -173,6 +174,8 @@
       '— Ending: Killed at the shelter —'
     ],
     recap: true,
+    ending: 'Killed at the shelter',
+    retry: ['F1'],
     end: true
   };
 })();

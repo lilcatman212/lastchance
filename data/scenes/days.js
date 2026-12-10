@@ -181,7 +181,7 @@
 
   S.M_job = {
     place: 'Your car, outside your building',
-    onEnter: { advance: 30 },
+    onEnter: { atHour: 9 },
     text: [
       'At nine you call the new office, because you can still hear Rebecca telling you not to burn bridges.',
       'Your new supervisor, Pruitt, picks up on the second ring. You tell him there has been a family emergency. You do not say whose.',

@@ -32,17 +32,16 @@
     place.appendChild(where);
     var tools = h('nav', 'tools');
     tools.setAttribute('aria-label', 'Game tools');
-    [['Journal', function () { UI.openJournal(); }], ['People', function () { UI.openPeople(); }],
-      ['Menu', function () { document.getElementById('dlg-menu').showModal(); }]].forEach(function (t) {
-      tools.appendChild(button(t[0], t[1], 'tool'));
-    });
     bar.appendChild(place);
     bar.appendChild(tools);
+    toolKey = '';
+    cardKey = '';
 
     refs = {
-      clock: clock, where: where,
+      clock: clock, where: where, tools: tools,
       banner: h('p', 'mp-banner hidden'),
       bg: h('img', 'mp-bg hidden'),
+      cards: h('section', 'mp-cards hidden'),
       roleLine: h('p', 'mp-roleline'),
       script: h('ol', 'mp-script'),
       live: h('div', 'sr-only'),
@@ -54,7 +53,25 @@
     refs.bg.addEventListener('error', function () { this.classList.add('hidden'); });
     refs.live.setAttribute('aria-live', 'polite');
     refs.live.setAttribute('role', 'status');
-    [bar, refs.banner, refs.bg, refs.roleLine, refs.script, refs.live, refs.controls, refs.choices, refs.presence].forEach(function (n) { root.appendChild(n); });
+    [bar, refs.banner, refs.bg, refs.cards, refs.roleLine, refs.script, refs.live, refs.controls, refs.choices, refs.presence].forEach(function (n) { root.appendChild(n); });
+  }
+
+  var toolKey = '';
+  var cardKey = '';
+  var scoreShownFor = null;
+  var settingsDlg = null;
+
+  function renderTools(room, you) {
+    var isNarrator = you === room.narratorId;
+    var isBeth = MPRoles.owner(room.assignments, 'beth', room.narratorId) === you;
+    var key = (isNarrator ? 'n' : '') + (isBeth ? 'b' : '');
+    if (key === toolKey) return;
+    toolKey = key;
+    refs.tools.innerHTML = '';
+    var defs = [];
+    if (isBeth) defs.push(['Journal', function () { UI.openJournal(); }], ['People', function () { UI.openPeople(); }]);
+    if (isNarrator) defs.push(['Settings', function () { openSettings(); }], ['Menu', function () { document.getElementById('dlg-menu').showModal(); }]);
+    defs.forEach(function (t) { refs.tools.appendChild(button(t[0], t[1], 'tool')); });
   }
 
   function ownerOf(room, beat) {
@@ -82,7 +99,7 @@
 
   function deciderId(room) {
     var s = room.scene;
-    if (s.choices.length < 2 || room.setup.chooser === 'narrator') return room.narratorId;
+    if (s.final || s.choices.length < 2 || room.setup.chooser === 'narrator') return room.narratorId;
     if (room.setup.chooser === 'beth') return MPRoles.owner(room.assignments, 'beth', room.narratorId);
     return null;
   }
@@ -98,26 +115,6 @@
     MPNet.send({ type: 'advance', seq: s.seq, cursor: s.cursor });
   }
 
-  function reassignPicker(s, index) {
-    var sel = h('select', 'mp-reassign');
-    sel.setAttribute('aria-label', 'Reassign this line');
-    var none = h('option', null, 'Reassign...');
-    none.value = '';
-    sel.appendChild(none);
-    var nar = h('option', null, 'Narrator');
-    nar.value = 'narrator';
-    sel.appendChild(nar);
-    window.GAME.roles.forEach(function (r) {
-      var o = h('option', null, r.name);
-      o.value = r.id;
-      sel.appendChild(o);
-    });
-    sel.addEventListener('change', function () {
-      if (sel.value) MPNet.send({ type: 'reassign', seq: s.seq, index: index, role: sel.value });
-    });
-    return sel;
-  }
-
   function renderScript(room, you) {
     var s = room.scene;
     var end = turnEnd(room);
@@ -129,7 +126,6 @@
       var who = h('span', 'mp-who', speakerLabel(b) + ' \u00b7 ' + nameOf(room, owner));
       li.appendChild(who);
       li.appendChild(h('p', null, b.text));
-      if (state === 'current' && you === room.narratorId) li.appendChild(reassignPicker(s, i));
       if (i === s.cursor) li.setAttribute('aria-current', 'true');
       refs.script.appendChild(li);
     });
@@ -153,15 +149,16 @@
       if (optionsOpen) {
         refs.controls.appendChild(h('p', 'mp-wait', 'Read your part. The options below are ready.'));
       } else {
-        primary = button(lastTurn ? 'Done' : 'Done, next turn', function () { advance(room); });
+        primary = button('Continue', function () { advance(room); }, 'btn mp-continue');
         refs.controls.appendChild(primary);
       }
     } else {
-      refs.controls.appendChild(h('p', 'mp-wait', owner === 'game'
-        ? 'The game is playing ' + speakerLabel(beat) + '. It moves on by itself.'
-        : nameOf(room, owner) + ' is reading.'));
-      if (isNarrator && !optionsOpen) {
-        primary = button('Skip this turn', function () { advance(room); });
+      var who = owner === 'game' ? 'The game' : nameOf(room, owner);
+      var waiting = button(who + (owner === 'game' ? ' is reading\u2026' : ' is reading\u2026'), function () {}, 'btn mp-continue');
+      waiting.disabled = true;
+      refs.controls.appendChild(waiting);
+      if (isNarrator && !optionsOpen && owner !== 'game') {
+        primary = button('Continue for ' + who, function () { advance(room); }, 'btn mp-continue mp-override');
         refs.controls.appendChild(primary);
       }
     }
@@ -223,7 +220,8 @@
     var voting = mode === 'vote' && multi;
     var first = null;
 
-    if (multi) refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
+    if (s.final) refs.choices.appendChild(h('h3', 'mp-prompt', 'The story is over. The narrator decides what happens next.'));
+    else if (multi) refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
     if (voting) {
       var voters = room.players.filter(function (p) { return p.connected; });
       var voted = voters.filter(function (p) { return s.votes[p.id] !== undefined; }).length;
@@ -287,23 +285,233 @@
     });
   }
 
-  function renderEnded() {
+  function leaveRoom() { MPLobby.leave(); MPNet.clearSession(); UI.showTitle(); }
+
+  function renderEnded(room) {
     if (!refs) build();
     refs.script.innerHTML = '';
     refs.controls.innerHTML = '';
     refs.choices.innerHTML = '';
     refs.presence.innerHTML = '';
+    refs.cards.classList.add('hidden');
     refs.banner.classList.add('hidden');
     refs.roleLine.textContent = '';
     refs.choices.appendChild(h('p', 'plain', 'The story has ended. Thanks for playing.'));
-    refs.choices.appendChild(button('Return to title', function () { MPLobby.leave(); MPNet.clearSession(); UI.showTitle(); }));
+    refs.choices.appendChild(button('Return to title', leaveRoom));
     UI.showScreen('screen-mp-game');
+    if (scoreShownFor !== room.code && room.state) {
+      scoreShownFor = room.code;
+      Score.show(room.state, { label: 'Done' });
+    }
+  }
+
+  function openSettings() {
+    if (!settingsDlg) {
+      settingsDlg = h('dialog', 'mp-settings');
+      settingsDlg.setAttribute('aria-label', 'Game settings');
+      document.body.appendChild(settingsDlg);
+    }
+    fillSettings();
+    if (!settingsDlg.open) settingsDlg.showModal();
+  }
+
+  function labelled(text, control) {
+    var l = h('label', 'mp-field');
+    l.appendChild(h('span', null, text));
+    l.appendChild(control);
+    return l;
+  }
+
+  function selectOf(options, value, onChange) {
+    var sel = h('select');
+    options.forEach(function (o) {
+      var opt = h('option', null, o[1]);
+      opt.value = o[0];
+      if (String(o[0]) === String(value)) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function () { onChange(sel.value); });
+    return sel;
+  }
+
+  function fillSettings() {
+    if (!settingsDlg || !last) return;
+    var room = last.room;
+    var scroll = settingsDlg.scrollTop;
+    settingsDlg.innerHTML = '';
+    settingsDlg.appendChild(h('h2', null, 'Game settings'));
+    settingsDlg.appendChild(labelled('Who makes story choices', selectOf([['narrator', 'The narrator'], ['vote', 'Everyone votes'], ['beth', 'Whoever plays Beth']], room.setup.chooser, function (v) {
+      MPNet.send({ type: 'settings', settings: { chooser: v } });
+    })));
+    settingsDlg.appendChild(labelled('Pace of lines the game reads', selectOf([['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']], room.setup.speed || 'normal', function (v) {
+      MPNet.send({ type: 'settings', settings: { speed: v } });
+    })));
+    settingsDlg.appendChild(h('h3', null, 'Who plays whom'));
+    var pool = MPRoles.pool(room.players, room.narratorId, room.setup.narratorPlays);
+    var opts = [['', 'The game plays this role']].concat(pool.map(function (p) { return [p.id, p.name]; }));
+    window.GAME.roles.forEach(function (r) {
+      settingsDlg.appendChild(labelled(r.name, selectOf(opts, room.assignments[r.id] || '', function (v) {
+        MPNet.send({ type: 'assign', role: r.id, playerId: v || null });
+      })));
+    });
+    var form = h('form');
+    form.method = 'dialog';
+    var close = h('button', 'btn', 'Close');
+    close.type = 'submit';
+    form.appendChild(close);
+    settingsDlg.appendChild(form);
+    settingsDlg.scrollTop = scroll;
+  }
+
+  var FACE_ASPECT = 1122 / 768;
+  var OVAL_ASPECT = 1.25;
+
+  // Centres the face in the oval by working out the background offset for the chosen zoom.
+  function faceStyle(face) {
+    var f = face || { x: 0.5, y: 0.2, z: 1.3 };
+    var px = f.z === 1 ? 50 : (0.5 - f.x * f.z) / (1 - f.z) * 100;
+    var py = (OVAL_ASPECT / 2 - f.y * f.z * FACE_ASPECT) / (OVAL_ASPECT - f.z * FACE_ASPECT) * 100;
+    function clamp(v) { return Math.max(0, Math.min(100, v)); }
+    return { size: (f.z * 100) + '% auto', pos: clamp(px) + '% ' + clamp(py) + '%' };
+  }
+
+  function section(title, items) {
+    var box = h('div', 'card-sec');
+    box.appendChild(h('h4', null, title));
+    if (Array.isArray(items)) {
+      var ul = h('ul');
+      items.forEach(function (t) { ul.appendChild(h('li', null, t)); });
+      box.appendChild(ul);
+    } else box.appendChild(h('p', null, items));
+    return box;
+  }
+
+  function buildCard(role) {
+    var c = window.GAME.characters[role.id] || {};
+    var k = (window.GAME.cards || {})[role.id] || {};
+    var card = h('article', 'role-card');
+    card.dataset.role = role.id;
+    var head = h('div', 'role-head');
+    var oval = h('div', 'role-oval');
+    oval.setAttribute('role', 'img');
+    oval.setAttribute('aria-label', 'Portrait of ' + role.name);
+    if (Stage.hasPortrait(role.id)) {
+      var fs = faceStyle(k.face);
+      oval.style.backgroundImage = 'url(assets/portraits/' + role.id + '.png)';
+      oval.style.backgroundSize = fs.size;
+      oval.style.backgroundPosition = fs.pos;
+    } else {
+      oval.classList.add('blank');
+      oval.appendChild(h('span', null, role.name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase()));
+    }
+    head.appendChild(oval);
+    var who = h('div', 'role-who');
+    who.appendChild(h('h3', null, role.name + (c.age ? ', ' + c.age : '')));
+    who.appendChild(h('p', null, k.title || c.role || 'Minor role'));
+    head.appendChild(who);
+    card.appendChild(head);
+    if (c.summary) card.appendChild(h('p', 'role-summary', c.summary));
+    var more = h('details', 'role-more');
+    more.appendChild(h('summary', null, 'How to play them'));
+    if (k.personality) more.appendChild(section('Personality', k.personality));
+    if (k.voice) more.appendChild(section('Voice', k.voice));
+    if (k.wants) more.appendChild(section('Wants', k.wants));
+    if (k.fears) more.appendChild(section('Fears', k.fears));
+    if (k.ties) more.appendChild(section('Relationships', k.ties));
+    if (k.tips) more.appendChild(section('Acting tips', k.tips));
+    if (k.secret) {
+      var secret = section('Secret (only you can see this)', k.secret);
+      secret.classList.add('card-secret');
+      more.appendChild(secret);
+    }
+    card.appendChild(more);
+    return card;
+  }
+
+  function renderCards(room, you, beat) {
+    var roles = myRoles(room, you);
+    var key = roles.map(function (r) { return r.id; }).join(',');
+    refs.cards.classList.toggle('hidden', !roles.length);
+    if (key !== cardKey) {
+      cardKey = key;
+      refs.cards.innerHTML = '';
+      if (!roles.length) return;
+      var track = h('div', 'cards-track');
+      track.setAttribute('role', 'group');
+      track.setAttribute('aria-label', 'Your characters');
+      track.tabIndex = 0;
+      roles.forEach(function (r) { track.appendChild(buildCard(r)); });
+      refs.cards.appendChild(track);
+      if (roles.length > 1) {
+        var nav = h('div', 'cards-nav');
+        var prev = button('\u2039', function () { step(track, -1); }, 'btn small');
+        prev.setAttribute('aria-label', 'Previous character');
+        var next = button('\u203a', function () { step(track, 1); }, 'btn small');
+        next.setAttribute('aria-label', 'Next character');
+        var dots = h('div', 'cards-dots');
+        roles.forEach(function (r, i) {
+          var d = h('button', 'cards-dot');
+          d.type = 'button';
+          d.setAttribute('aria-label', 'Show ' + r.name);
+          d.addEventListener('click', function () { goTo(track, i); });
+          dots.appendChild(d);
+        });
+        nav.appendChild(prev);
+        nav.appendChild(dots);
+        nav.appendChild(next);
+        refs.cards.appendChild(nav);
+        track.addEventListener('scroll', function () { markDots(track, dots); });
+        markDots(track, dots);
+      }
+    }
+    var track2 = refs.cards.querySelector('.cards-track');
+    if (!track2) return;
+    var speaking = beat ? (beat.who && beat.who !== 'narrator' ? beat.who : 'narrator') : null;
+    var changed = false;
+    Array.prototype.forEach.call(track2.children, function (card, i) {
+      var on = !!beat && card.dataset.role === speaking && ownerOf(room, beat) === you;
+      card.classList.toggle('reading', on);
+      if (on && cardSpeaking !== card.dataset.role + ':' + room.scene.seq + ':' + room.scene.cursor) {
+        cardSpeaking = card.dataset.role + ':' + room.scene.seq + ':' + room.scene.cursor;
+        changed = i;
+      }
+    });
+    if (changed !== false) goTo(track2, changed);
+  }
+
+  var cardSpeaking = '';
+
+  function goTo(track, i) {
+    var card = track.children[i];
+    if (card) track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+  }
+
+  function currentIndex(track) {
+    var best = 0;
+    var dist = Infinity;
+    Array.prototype.forEach.call(track.children, function (c, i) {
+      var d = Math.abs(c.offsetLeft - track.offsetLeft - track.scrollLeft);
+      if (d < dist) { dist = d; best = i; }
+    });
+    return best;
+  }
+
+  function step(track, dir) {
+    goTo(track, Math.max(0, Math.min(track.children.length - 1, currentIndex(track) + dir)));
+  }
+
+  function markDots(track, dots) {
+    var at = currentIndex(track);
+    Array.prototype.forEach.call(dots.children, function (d, i) {
+      d.classList.toggle('on', i === at);
+      if (i === at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
   }
 
   function render(room, you) {
     if (last && last.room.code !== room.code) lastKey = '';
     last = { room: room, you: you };
-    if (room.phase === 'ended') { renderEnded(); return; }
+    if (room.phase === 'ended') { renderEnded(room); return; }
     if (!refs) build();
     var isNarrator = you === room.narratorId;
     var s = room.scene;
@@ -324,6 +532,8 @@
       refs.controls.innerHTML = '';
       refs.choices.innerHTML = '';
       refs.roleLine.textContent = '';
+      renderTools(room, you);
+      renderCards(room, you, null);
       refs.controls.appendChild(h('p', 'mp-wait', 'Waiting for the narrator to begin...'));
       renderPresence(room);
       UI.showScreen('screen-mp-game');
@@ -334,10 +544,14 @@
     refs.clock.textContent = s.clock;
     if (s.bg) { refs.bg.classList.remove('hidden'); refs.bg.src = 'assets/backdrops/' + s.bg + '.png'; } else refs.bg.classList.add('hidden');
 
-    var mine = myRoles(room, you).map(function (r) { return r.name; });
-    var line = mine.length ? 'You read: ' + mine.join(', ') + '.' : 'You have no character roles.';
-    if (isNarrator) line = 'You are the narrator. ' + (mine.length ? 'You also read: ' + mine.join(', ') + '.' : 'You only narrate.');
+    var mine = myRoles(room, you);
+    var line = mine.length ? '' : 'You have no character roles.';
+    if (isNarrator) line = 'You are the narrator.' + (mine.length ? '' : ' You only narrate.');
     refs.roleLine.textContent = line;
+    refs.roleLine.classList.toggle('hidden', !line);
+    renderTools(room, you);
+    renderCards(room, you, s.beats[s.cursor]);
+    if (settingsDlg && settingsDlg.open) fillSettings();
 
     var cur = renderScript(room, you);
     var primary = renderControls(room, you);

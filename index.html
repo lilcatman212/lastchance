@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Last Shift</title>
+  <meta name="theme-color" content="#0e0f11">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Last Shift">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="assets/manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="rotate" role="alert"><p>Turn your phone upright to keep playing.</p></div>
   <main id="app">
     <section id="screen-warning" class="screen" aria-labelledby="warn-title">
       <h1 id="warn-title" class="small">Content warning</h1>
@@ -95,6 +104,7 @@
   <script src="data/config.js"></script>
   <script src="data/art.js"></script>
   <script src="data/roles.js"></script>
+  <script src="data/cards.js"></script>
   <script src="data/choice-lines.js"></script>
   <script src="data/scenes/prologue.js"></script>
   <script src="data/scenes/discovery.js"></script>
@@ -110,6 +120,7 @@
   <script src="js/props.js"></script>
   <script src="js/stage.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/mp/roles.js"></script>
   <script src="js/mp/net.js"></script>

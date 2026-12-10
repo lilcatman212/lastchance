@@ -86,6 +86,7 @@
 
   S.T_trial1 = {
     place: 'The criminal courthouse',
+    checkpoint: true,
     text: [
       'The trial moves fast. The State\'s Attorney wants it finished before the news cycle turns. You have never sat on this side of a courtroom. The wood is harder than it looks.',
       'The prosecutor, Katherine Moss, is thin and precise and has never once raised her voice. She calls you to the stand.',
@@ -172,6 +173,8 @@
       '— Ending: Life in prison —'
     ],
     recap: true,
+    ending: 'Life in prison',
+    retry: ['T_trial1'],
     end: true
   };
 })();

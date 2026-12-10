@@ -196,6 +196,9 @@
       setup.appendChild(field('Role assignment', select([['pick', 'Players pick their roles'], ['random', 'Randomize roles']], room.setup.assignMode, function (v) {
         MPNet.send({ type: 'setup', setup: { assignMode: v } });
       })));
+      setup.appendChild(field('Pace of lines the game reads', select([['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']], room.setup.speed || 'normal', function (v) {
+        MPNet.send({ type: 'setup', setup: { speed: v } });
+      })));
     } else {
       setup.appendChild(h('p', 'plain', (room.setup.narratorPlays ? 'The narrator also plays roles.' : 'The narrator only narrates.')));
       setup.appendChild(h('p', 'plain', 'Choices: ' + CHOOSER_LABEL[room.setup.chooser] + '.'));

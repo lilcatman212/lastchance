@@ -7,6 +7,7 @@
 
   S.H_hub = {
     place: 'Your apartment',
+    checkpoint: true,
     text: [
       { t: 'The case is fresh. The trail is still warm, and every hour you spend here will cost you something later.', if: function (d) { return d.actions / G.config.startActions >= 0.8; } },
       { t: 'The days are slipping. People are already starting to forget what they saw.', if: function (d) { var f = d.actions / G.config.startActions; return f >= 0.4 && f < 0.8; } },
