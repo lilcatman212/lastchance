@@ -25,18 +25,23 @@
 
   function meta() { return window.GAME.meta || {}; }
 
-  function lead() { return meta().protagonist || 'beth'; }
+  // The character the second-person narration is about; stories with two leads can switch it mid-game.
+  function lead() {
+    var d = window.State && State.data;
+    return (d && d.lead) || meta().protagonist || 'beth';
+  }
 
   // Everyone but the protagonist and the narrator-read speakers can open a sentence or be named in an attribution.
   var rx = { story: null, attribution: null, nameStart: null };
 
   function patterns() {
     var m = meta();
-    if (rx.story === m.id && rx.attribution) return rx;
+    var cacheKey = m.id + ':' + lead();
+    if (rx.story === cacheKey && rx.attribution) return rx;
     var skip = [lead()].concat(m.narratorSpeakers || []);
     var names = Object.keys(ART().names).filter(function (id) { return skip.indexOf(id) === -1; });
     var alt = names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') || '(?!)';
-    rx.story = m.id;
+    rx.story = cacheKey;
     rx.attribution = new RegExp('^(?:(' + alt + ')\\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs|tells you)|(you)\\s+(?:say|ask|whisper|tell\\b[^.]*?,)|(?:he|she)\\s+(?:says|said|adds|asks|asked|whispers|mutters|replies|murmurs))\\b', 'i');
     rx.nameStart = new RegExp('^(' + alt + ')\\b', 'i');
     return rx;
@@ -56,6 +61,18 @@
   function beats(paras, who) {
     var out = [];
     paras.forEach(function (p) {
+      var before = out.length;
+      split(p);
+      if (p.only && p.only.length) {
+        for (var k = before; k < out.length; k++) {
+          out[k].only = p.only;
+          out[k].who = p.only[0];
+        }
+      }
+    });
+    return out;
+
+    function split(p) {
       var text = p.t;
       var quotes = (text.match(/"/g) || []).length;
       if (!quotes || quotes % 2) { out.push({ type: 'narr', text: text }); return; }
@@ -100,8 +117,7 @@
         result.push({ type: 'say', who: speaker, text: seg.text.replace(/,$/, '') });
       }
       out = out.concat(result);
-    });
-    return out;
+    }
   }
 
   window.Stage = { speakerFor: speakerFor, bgFor: bgFor, nameOf: nameOf, hasPortrait: hasPortrait, beats: beats };

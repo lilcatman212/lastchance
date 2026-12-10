@@ -121,7 +121,7 @@
 
   function renderTabs(room, you) {
     var isNarrator = you === room.narratorId;
-    var isLead = MPRoles.owner(room.assignments, leadId(), room.narratorId) === you;
+    var isLead = MPRoles.owner(room.assignments, leadRole(room), room.narratorId) === you;
     var roles = myRoles(room, you);
     var key = (isNarrator ? 'n' : '') + (isLead ? 'b' : '') + roles.length;
     if (key === toolKey) return;
@@ -129,7 +129,7 @@
     var tabs = [];
     if (roles.length) tabs.push(tab('cards', 'Cards', openCards, roles.length > 1 ? roles.length : 0));
     if (isLead) {
-      tabs.push(tab('journal', 'Journal', function () { UI.openJournal(); }));
+      tabs.push(tab('journal', 'Journal', function () { UI.openJournal(myRoles(room, you).map(function (r) { return r.id; })); }));
       tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
     }
     if (isNarrator) {
@@ -155,9 +155,12 @@
     return form;
   }
 
-  function leadId() { return (window.GAME.meta && window.GAME.meta.protagonist) || 'beth'; }
+  // The story can hand the lead to another character mid-game; the narrator's state records who.
+  function leadRole(room) {
+    return (room && room.state && room.state.lead) || (window.GAME.meta && window.GAME.meta.protagonist) || 'beth';
+  }
 
-  function leadName() { return Stage.nameOf(leadId()); }
+  function leadName(room) { return Stage.nameOf(leadRole(room)); }
 
   function ownerOf(room, beat) {
     return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
@@ -185,7 +188,7 @@
   function deciderId(room) {
     var s = room.scene;
     if (s.final || s.choices.length < 2 || room.setup.chooser === 'narrator') return room.narratorId;
-    if (room.setup.chooser === 'lead') return MPRoles.owner(room.assignments, leadId(), room.narratorId);
+    if (room.setup.chooser === 'lead') return MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
     return null;
   }
 
@@ -207,10 +210,11 @@
     s.beats.forEach(function (b, i) {
       var owner = ownerOf(room, b);
       var state = i < s.cursor ? 'past' : i < end ? 'current' : 'future';
-      var li = h('li', 'mp-line ' + state + (owner === you ? ' mine' : '') + (b.type === 'narr' && !b.who ? ' narr' : ''));
-      var who = h('span', 'mp-who', speakerLabel(b) + ' \u00b7 ' + nameOf(room, owner));
+      var li = h('li', 'mp-line ' + state + (owner === you ? ' mine' : '') + (b.type === 'narr' && !b.who ? ' narr' : '') + (b.only ? (b.hidden ? ' secret-hidden' : ' secret') : ''));
+      var tag = b.only ? (b.hidden ? ' \u00b7 private' : ' \u00b7 only you') : '';
+      var who = h('span', 'mp-who', speakerLabel(b) + ' \u00b7 ' + nameOf(room, owner) + tag);
       li.appendChild(who);
-      li.appendChild(h('p', null, b.text));
+      li.appendChild(h('p', null, b.hidden ? speakerLabel(b) + ' is reading something only they can see.' : b.text));
       if (i === s.cursor) li.setAttribute('aria-current', 'true');
       refs.script.appendChild(li);
     });
@@ -232,7 +236,8 @@
       status = 'Paused. The narrator is offline.';
     } else if (s.cursor >= s.beats.length) {
       cap = 'Options';
-      status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026' : 'Choose what happens next';
+      status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026'
+        : s.choiceOwner && room.assignments[s.choiceOwner] !== you ? Stage.nameOf(s.choiceOwner) + ' is deciding\u2026' : 'Choose what happens next';
     } else {
       var beat = s.beats[s.cursor];
       var owner = ownerOf(room, beat);
@@ -275,7 +280,7 @@
 
     if (s.prop) {
       if (s.cursor < s.beats.length) return null;
-      var examiner = MPRoles.owner(room.assignments, leadId(), room.narratorId);
+      var examiner = MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
       refs.choices.appendChild(h('p', 'mp-wait', s.propDone ? 'The story continues...' : examiner === you
         ? 'Examine ' + s.prop.label + ' on your device. The story continues when you put it down.'
         : nameOf(room, examiner) + ' is examining ' + s.prop.label + '. Wait until they are done.'));
@@ -290,7 +295,7 @@
     }
 
     // Options stay listed while the scene plays; the vote sheet takes over once the final turn begins.
-    if (!open && s.choices.length > 1) {
+    if (!open && s.choices.length > 1 && !s.choiceOwner) {
       refs.choices.appendChild(h('h3', 'mp-prompt', 'What should you do?'));
       var preview = h('ul', 'mp-options');
       s.choices.forEach(function (c) {
@@ -307,8 +312,41 @@
     var s = room.scene;
     if (!s || s.prop || !s.choices.length || s.chosen !== null) return false;
     if (s.cursor < MPRoles.lastTurnStart(s.beats, room.assignments, room.narratorId)) return false;
+    // Everyone sees a character's own decision happening; only that character's player gets the options.
+    if (s.choiceOwner) return true;
     // A lone option is only the narrator's to confirm.
     return s.choices.length > 1 || you === deciderId(room);
+  }
+
+  function renderOwned(room, you, sheet, was) {
+    var s = room.scene;
+    var ownerPlayer = room.assignments[s.choiceOwner];
+    var mine = ownerPlayer === you;
+    var who = Stage.nameOf(s.choiceOwner);
+    var isNarrator = you === room.narratorId;
+    sheet.appendChild(h('h3', 'vote-title', mine ? 'This one is yours alone' : who + ' is deciding\u2026'));
+    sheet.appendChild(h('p', 'vote-sub', mine ? 'Nobody else can see these options.'
+      : ownerPlayer ? 'This is ' + who + '\u2019s decision. Nobody else can see the options.' : 'Nobody is playing ' + who + ', so the game decides at random.'));
+    var first = null;
+    if (mine) {
+      var list = h('ul', 'vote-list');
+      s.choices.forEach(function (c, i) {
+        var li = h('li', 'vote-row');
+        var opt = h('button', 'vote-opt');
+        opt.type = 'button';
+        opt.appendChild(h('span', 'vote-label', c.label));
+        opt.addEventListener('click', function () { MPNet.send({ type: 'choose', seq: s.seq, index: i }); });
+        li.appendChild(opt);
+        if (!first) first = opt;
+        list.appendChild(li);
+      });
+      sheet.appendChild(list);
+    } else if (isNarrator && ownerPlayer) {
+      sheet.appendChild(button('Push it along', function () { MPNet.send({ type: 'push', seq: s.seq }); }, 'nav-pill'));
+    }
+    sheet.removeAttribute('inert');
+    sheet.classList.add('open');
+    return was ? null : first;
   }
 
   function renderVote(room, you) {
@@ -324,6 +362,7 @@
       var first = null;
       sheet.innerHTML = '';
       sheet.appendChild(h('div', 'vote-grip'));
+      if (s.choiceOwner) return renderOwned(room, you, sheet, was);
       sheet.appendChild(h('h3', 'vote-title', s.final ? 'The story is over' : multi ? 'What should you do?' : 'Ready to go on?'));
       var sub = '';
       var voters = room.players.filter(function (p) { return p.connected; });
@@ -392,7 +431,7 @@
   function openProp(room, you) {
     var s = room.scene;
     if (!s || !s.prop || s.propDone || s.cursor < s.beats.length || room.paused || propSeq === room.code + s.seq) return;
-    if (MPRoles.owner(room.assignments, leadId(), room.narratorId) !== you) return;
+    if (MPRoles.owner(room.assignments, leadRole(room), room.narratorId) !== you) return;
     propSeq = room.code + s.seq;
     var guest = you !== room.narratorId;
     if (guest) {
@@ -465,7 +504,7 @@
     var scroll = settingsDlg.scrollTop;
     settingsDlg.innerHTML = '';
     settingsDlg.appendChild(h('h2', null, 'Game settings'));
-    settingsDlg.appendChild(labelled('Who makes story choices', selectOf([['narrator', 'The narrator'], ['vote', 'Everyone votes'], ['lead', 'Whoever plays ' + leadName()]], room.setup.chooser, function (v) {
+    settingsDlg.appendChild(labelled('Who makes story choices', selectOf([['narrator', 'The narrator'], ['vote', 'Everyone votes'], ['lead', 'Whoever plays ' + leadName(room)]], room.setup.chooser, function (v) {
       MPNet.send({ type: 'settings', settings: { chooser: v } });
     })));
     settingsDlg.appendChild(labelled('Pace of lines the game reads', selectOf([['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']], room.setup.speed || 'normal', function (v) {
@@ -700,7 +739,7 @@
       lastKey = key;
       if (refs.detail.open) refs.detail.close();
       var beat = s.beats[s.cursor];
-      refs.live.textContent = beat ? speakerLabel(beat) + ': ' + beat.text : 'Choices are open.';
+      refs.live.textContent = beat ? (beat.hidden ? 'A private moment.' : speakerLabel(beat) + ': ' + beat.text) : 'Choices are open.';
       if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
       var focusEl = choiceFocus || primary;
       if (focusEl && !room.paused) focusEl.focus({ preventScroll: true });

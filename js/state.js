@@ -76,6 +76,14 @@
       (fx.clue || []).forEach(function (c) { if (d.clues.indexOf(c) === -1) d.clues.push(c); });
       if (fx.trust) Object.keys(fx.trust).forEach(function (k) { d.trust[k] = (d.trust[k] || 0) + fx.trust[k]; });
       if (fx.suspicion) d.suspicion += fx.suspicion;
+      if (fx.lead) d.lead = fx.lead;
+      if (fx.journalPrivate) {
+        d.priv = d.priv || {};
+        Object.keys(fx.journalPrivate).forEach(function (role) {
+          var list = d.priv[role] = d.priv[role] || [];
+          fx.journalPrivate[role].forEach(function (t) { if (list.indexOf(t) === -1) list.push(t); });
+        });
+      }
       if (fx.spend) d.actions = Math.max(0, d.actions - fx.spend);
       if (fx.advance) d.time += fx.advance;
       if (fx.setTime != null) d.time = fx.setTime;

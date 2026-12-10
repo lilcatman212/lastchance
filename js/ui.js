@@ -239,10 +239,17 @@
     start();
   }
 
-  function openJournal() {
+  // `roleIds` limits private notes to the roles this player holds; single player shows them all.
+  function openJournal(roleIds) {
     var list = $('journal-list');
     list.innerHTML = '';
-    var entries = State.data.journal;
+    var entries = State.data.journal.slice();
+    var priv = State.data.priv || {};
+    var secret = [];
+    Object.keys(priv).forEach(function (r) {
+      if (!Array.isArray(roleIds) || roleIds.indexOf(r) !== -1) secret = secret.concat(priv[r]);
+    });
+    entries = entries.concat(secret);
     if (!entries.length) {
       var e = document.createElement('li');
       e.className = 'empty';
@@ -252,6 +259,7 @@
     entries.forEach(function (t) {
       var li = document.createElement('li');
       li.textContent = t;
+      if (secret.indexOf(t) !== -1) li.className = 'secret-note';
       list.appendChild(li);
     });
     $('dlg-journal').showModal();

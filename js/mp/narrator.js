@@ -17,11 +17,12 @@
       if (seen.indexOf(p.id) === -1) seen.push(p.id);
       var beats = (replay ? [] : Stage.beats(p.paragraphs, p.who)).map(function (b) {
         var out = { type: b.type, text: b.text };
-        if (b.type === 'say') out.who = b.who;
+        if (b.type === 'say' || b.only) out.who = b.who;
+        if (b.only) out.only = b.only;
         return out;
       });
       if (pendingSay && !resuming) {
-        beats = pendingSay.map(function (t) { return { type: 'say', who: meta().protagonist, text: t }; }).concat(beats);
+        beats = pendingSay.map(function (t) { return { type: 'say', who: State.data.lead || meta().protagonist, text: t }; }).concat(beats);
       }
       pendingSay = null;
       MPNet.send({
@@ -29,7 +30,7 @@
         resume: resuming,
         state: State.data,
         scene: {
-          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final,
+          id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
           prop: p.prop ? { type: p.prop.type, label: (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
         }
@@ -70,7 +71,14 @@
     else if (msg.type === 'propDone' && held && held.prop) {
       var p = held;
       held = null;
-      Object.assign(State.data, msg.state);
+      // The lead's device only holds its own slice of private notes and checkpoints; never let it overwrite the full copy.
+      var incoming = Object.assign({}, msg.state);
+      ['priv', 'cp', 'cpn', 'seen'].forEach(function (k) { delete incoming[k]; });
+      // Flags and trust are merged so notes the lead never saw (priv_ flags) survive.
+      ['flags', 'trust'].forEach(function (k) {
+        if (incoming[k]) { Object.assign(State.data[k] = State.data[k] || {}, incoming[k]); delete incoming[k]; }
+      });
+      Object.assign(State.data, incoming);
       State.save();
       p.proceed();
     } else if (msg.type === 'chosen' && held && !held.prop) {

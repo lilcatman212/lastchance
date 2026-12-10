@@ -922,3 +922,10 @@ button, .btn { border-radius: var(--radius); }
 .mp-story { margin: -0.4rem 0 1rem; color: var(--dim); font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .mp-warning { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 .mp-warning p { margin: 0; line-height: 1.5; }
+
+/* ---------- Private lines and notes ---------- */
+.mp-line.secret { border-left-color: #8a7bb5; background: rgba(138, 123, 181, 0.1); }
+.mp-line.secret p { font-style: italic; }
+.mp-line.secret-hidden { border-left-style: dashed; opacity: 0.6; }
+.mp-line.secret-hidden p { color: var(--dim); font-style: italic; }
+.secret-note { border-left: 3px solid #8a7bb5; padding-left: 0.75rem; }

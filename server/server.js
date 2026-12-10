@@ -140,11 +140,44 @@ function pruneAssignments(room) {
   Object.keys(room.assignments).forEach(r => { if (!ids.has(room.assignments[r])) delete room.assignments[r]; });
 }
 
-function publicRoom(room) {
+function rolesOf(room, playerId) {
+  return Object.keys(room.assignments).filter(r => room.assignments[r] === playerId);
+}
+
+// What a given player may see: private lines and a character-owned decision's options reach only that character's player.
+function redactScene(room, viewerId) {
+  const s = room.scene;
+  if (!s) return s;
+  const mine = rolesOf(room, viewerId);
+  const beats = s.beats.map(b => (b.only && !b.only.some(r => mine.indexOf(r) !== -1)
+    ? { type: 'narr', who: b.who, only: b.only, hidden: true, text: '' } : b));
+  const owner = s.choiceOwner ? room.assignments[s.choiceOwner] : null;
+  const choices = s.choiceOwner && owner !== viewerId ? s.choices.map(() => ({ label: '' })) : s.choices;
+  return Object.assign({}, s, { beats, choices });
+}
+
+// Only the narrator and the current lead need the full story state; everyone else gets the shared basics.
+function redactState(room, viewerId) {
+  const st = room.state;
+  if (!st) return st;
+  const isNarrator = viewerId === room.narratorId;
+  const out = isNarrator || leadId(room) === viewerId
+    ? Object.assign({}, st)
+    : { journal: st.journal, met: st.met, clues: st.clues, time: st.time, actions: st.actions, suspicion: st.suspicion, scene: st.scene, lead: st.lead, ending: st.ending };
+  if (!isNarrator) { delete out.cp; delete out.cpn; delete out.seen; }
+  if (out.flags && !isNarrator) {
+    out.flags = Object.keys(out.flags).reduce((acc, k) => { if (k.indexOf('priv_') !== 0) acc[k] = out.flags[k]; return acc; }, {});
+  }
+  const mine = rolesOf(room, viewerId);
+  if (st.priv) out.priv = Object.keys(st.priv).reduce((acc, r) => { if (mine.indexOf(r) !== -1) acc[r] = st.priv[r]; return acc; }, {});
+  return out;
+}
+
+function publicRoom(room, viewerId) {
   const narrator = room.players.find(p => p.id === room.narratorId);
   return {
     code: room.code, storyId: room.storyId || DEFAULT_STORY, phase: room.phase, hostId: room.hostId, narratorId: room.narratorId, setup: room.setup,
-    assignments: room.assignments, scene: room.scene, state: room.state,
+    assignments: room.assignments, scene: redactScene(room, viewerId), state: redactState(room, viewerId),
     paused: room.phase === 'play' && !(narrator && narrator.connected),
     players: room.players.map(p => ({ id: p.id, name: p.name, ready: p.ready, connected: p.connected }))
   };
@@ -156,10 +189,10 @@ function send(ws, msg) {
 
 function broadcast(room) {
   room.updated = Date.now();
-  const view = publicRoom(room);
-  room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: view, you: p.id }));
+  room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: publicRoom(room, p.id), you: p.id }));
   scheduleSave(room);
   armGame(room);
+  armOwned(room);
 }
 
 /* Lines for roles nobody claimed are played by the game: they show for a reading pause, then move on. */
@@ -194,6 +227,32 @@ function armGame(room) {
     broadcast(room);
   }, gamePause(text, room.setup.speed));
   gameTimers.set(room.code, { tag, timer });
+}
+
+/* A decision owned by a role nobody is playing is made at random, never on merit. */
+const ownedTimers = new Map();
+
+function armOwned(room) {
+  const s = room.scene;
+  const narrator = room.players.find(p => p.id === room.narratorId);
+  const live = room.phase === 'play' && s && s.choiceOwner && !room.assignments[s.choiceOwner] && s.chosen === null
+    && s.choices.length && narrator && narrator.connected && choicesOpen(room);
+  const current = ownedTimers.get(room.code);
+  if (!live) {
+    if (current) { clearTimeout(current.timer); ownedTimers.delete(room.code); }
+    return;
+  }
+  if (current && current.seq === s.seq) return;
+  if (current) clearTimeout(current.timer);
+  const seq = s.seq;
+  const timer = setTimeout(() => {
+    ownedTimers.delete(room.code);
+    const cur = room.scene;
+    if (!cur || cur.seq !== seq || cur.chosen !== null || room.assignments[cur.choiceOwner]) return;
+    chosenFor(room, crypto.randomInt(cur.choices.length));
+    broadcast(room);
+  }, process.env.GAME_PAUSE_MS ? Number(process.env.GAME_PAUSE_MS) : 3500);
+  ownedTimers.set(room.code, { seq, timer });
 }
 
 function scheduleSave(room) {
@@ -235,8 +294,12 @@ function ownerOfBeat(room, beat) {
   return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
 }
 
+function leadRole(room) {
+  return (room.state && room.state.lead) || storyOf(room).meta.protagonist;
+}
+
 function leadId(room) {
-  return MPRoles.owner(room.assignments, storyOf(room).meta.protagonist, room.narratorId);
+  return MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
 }
 
 function choicesOpen(room) {
@@ -268,11 +331,16 @@ function sanitizeScene(m) {
     return out;
   });
   const choices = m.choices.map(c => ({ label: String(c.label || '').slice(0, 500) }));
+  beats.forEach((b, i) => {
+    const only = m.beats[i].only;
+    if (Array.isArray(only) && only.length && only.length <= 8) b.only = only.map(r => String(r).slice(0, 20));
+  });
   const prop = m.prop && typeof m.prop.type === 'string' && m.prop.spec && JSON.stringify(m.prop.spec).length < 100000
     ? { type: m.prop.type.slice(0, 20), label: String(m.prop.label || '').slice(0, 80), spec: m.prop.spec } : null;
   return {
     id: m.id.slice(0, 60), place: String(m.place || '').slice(0, 120), bg: m.bg ? String(m.bg).slice(0, 60) : null,
-    clock: String(m.clock || '').slice(0, 60), beats, choices, prop, final: !!m.final
+    clock: String(m.clock || '').slice(0, 60), beats, choices, prop, final: !!m.final,
+    choiceOwner: m.choiceOwner ? String(m.choiceOwner).slice(0, 20) : null
   };
 }
 
@@ -429,7 +497,7 @@ function handle(ws, msg) {
       break;
     }
     case 'vote': {
-      if (!s || msg.seq !== s.seq || s.chosen !== null || s.final || !choicesOpen(room)) return;
+      if (!s || msg.seq !== s.seq || s.chosen !== null || s.final || s.choiceOwner || !choicesOpen(room)) return;
       if (room.setup.chooser !== 'vote' || s.choices.length < 2 || !s.choices[msg.index]) return;
       if (s.votes[me.id] === msg.index) delete s.votes[me.id]; else s.votes[me.id] = msg.index;
       tallyVotes(room);
@@ -437,11 +505,17 @@ function handle(ws, msg) {
     }
     case 'choose': {
       if (!s || msg.seq !== s.seq || s.chosen !== null || !choicesOpen(room) || !s.choices[msg.index]) return;
-      const allowed = isNarrator || (!s.final && room.setup.chooser === 'lead' && s.choices.length > 1 && leadId(room) === me.id);
+      // A character's own decision is theirs alone; the narrator can only nudge it with 'push'.
+      const allowed = s.choiceOwner ? room.assignments[s.choiceOwner] === me.id
+        : isNarrator || (!s.final && room.setup.chooser === 'lead' && s.choices.length > 1 && leadId(room) === me.id);
       if (!allowed) return;
       chosenFor(room, msg.index);
       break;
     }
+    case 'push':
+      if (!isNarrator || !s || msg.seq !== s.seq || s.chosen !== null || !s.choiceOwner || !choicesOpen(room)) return;
+      chosenFor(room, crypto.randomInt(s.choices.length));
+      break;
     case 'propDone': {
       // Whoever plays Beth examines the evidence; their device sends back the updated story state.
       if (!s || !s.prop || msg.seq !== s.seq || s.propDone || s.cursor < s.beats.length || leadId(room) !== me.id) return;

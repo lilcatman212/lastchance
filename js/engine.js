@@ -23,7 +23,7 @@
   function render(s) {
     var paragraphs = (s.text || [])
       .filter(function (p) { return typeof p === 'string' || Conditions.check(p.if); })
-      .map(function (p) { return typeof p === 'string' ? { t: p } : { t: p.t, who: p.who }; });
+      .map(function (p) { return typeof p === 'string' ? { t: p } : { t: p.t, who: p.who, only: p.only }; });
 
     var choices = (s.choices || []).filter(function (c) { return Conditions.check(c.requires); });
 
@@ -51,6 +51,8 @@
         id: State.data.scene, place: place, paragraphs: paragraphs, choices: s.prop ? [] : choices, who: who, bg: bg,
         prop: s.prop || null,
         final: !!s.end,
+        // Decisions that belong to one character; 'lead' means whoever leads right now.
+        owner: s.owner === 'lead' ? (State.data.lead || window.GAME.meta.protagonist) : (s.owner || null),
         once: !!s.once,
         proceed: function () { Engine.choose({ next: s.next }); }
       });

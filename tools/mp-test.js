@@ -18,7 +18,7 @@ vm.createContext(ctx);
 ['js/state.js', 'js/conditions.js'].map(f => path.join(root, f))
   .concat(['meta', 'characters', 'art', 'roles', 'choice-lines'].map(f => story.file(f)), [path.join(root, 'js/stage.js')], story.scenes())
   .forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
-const { GAME, Stage } = ctx;
+const { GAME, Stage, State, Conditions } = ctx;
 const ROLES = GAME.roles;
 
 let passed = 0;
@@ -45,6 +45,24 @@ check('every spoken line maps to a role', () => {
       if (b.type === 'say') assert(ids.has(b.who), id + ' has unknown speaker ' + b.who);
     });
   });
+});
+
+check('private paragraphs become beats owned by the first named role', () => {
+  const beats = Stage.beats([{ t: 'Public.' }, { t: 'A secret thought.', only: ['doyle', 'josh'] }], null);
+  assert.strictEqual(beats[0].only, undefined);
+  assert.strictEqual(JSON.stringify(beats[1].only), JSON.stringify(['doyle', 'josh']));
+  assert.strictEqual(beats[1].who, 'doyle');
+});
+
+check('a story can switch its lead and keep private notes per role', () => {
+  State.reset();
+  assert.strictEqual(Conditions.check({ lead: GAME.meta.protagonist }), true);
+  State.apply({ lead: 'doyle', journalPrivate: { doyle: ['one'], josh: ['two'] } });
+  State.apply({ journalPrivate: { doyle: ['one', 'three'] } });
+  assert.strictEqual(Conditions.check({ lead: 'doyle' }), true);
+  assert.strictEqual(Conditions.check({ notLead: 'doyle' }), false);
+  assert.strictEqual(JSON.stringify(State.data.priv), JSON.stringify({ doyle: ['one', 'three'], josh: ['two'] }));
+  State.reset();
 });
 
 check('every decision option has spoken lines and none are orphaned', () => {
@@ -274,6 +292,88 @@ async function live() {
     c.send({ type: 'vote', seq: b.room.scene.seq, index: 0 });
     await wait(100);
     check('live: players cannot vote on the ending, only the narrator decides', () => assert.deepStrictEqual(a.room.scene.votes, {}));
+
+    // Private lines, character-owned decisions and what each device is allowed to see.
+    const scene = (id, state, extra) => ({
+      type: 'scene', state: Object.assign({ scene: id }, state || {}),
+      scene: Object.assign({ id, place: 'Test', clock: '', bg: null, prop: null }, extra)
+    });
+    const sawScene = (id) => until(() => [a, b, c].every(x => x.room.scene && x.room.scene.id === id), id);
+
+    a.send(scene('P1', {
+      flags: { shown: 1, priv_hidden: 1 }, journal: ['shared note'], cp: { H: { n: 1, state: {} } },
+      priv: { beth: ['beth only'], marcus: ['marcus only'] }, lead: 'marcus', time: 5
+    }, {
+      beats: [{ type: 'narr', text: 'Public.' }, { type: 'narr', text: 'Only Beth reads this.', who: 'beth', only: ['beth'] }],
+      choices: [{ label: 'Tell the truth' }, { label: 'Hold it back' }], choiceOwner: 'beth'
+    }));
+    await sawScene('P1');
+    check('live: a private line reaches only the player who holds that role', () => {
+      assert.strictEqual(b.room.scene.beats[1].text, 'Only Beth reads this.');
+      assert.strictEqual(c.room.scene.beats[1].text, '');
+      assert.strictEqual(a.room.scene.beats[1].hidden, true);
+    });
+    check('live: private notes, flags and checkpoints are filtered per player', () => {
+      assert.deepStrictEqual(b.room.state.priv, { beth: ['beth only'] });
+      assert.deepStrictEqual(c.room.state.priv, { marcus: ['marcus only'] });
+      assert.deepStrictEqual(a.room.state.priv, {});
+      assert.strictEqual(a.room.state.flags.priv_hidden, 1);
+      assert.strictEqual(c.room.state.flags.priv_hidden, undefined);
+      assert.strictEqual(c.room.state.flags.shown, 1);
+      assert.strictEqual(b.room.state.flags, undefined);
+      assert.strictEqual(b.room.state.cp, undefined);
+      assert.deepStrictEqual(b.room.state.journal, ['shared note']);
+    });
+    const seqP1 = b.room.scene.seq;
+    a.send({ type: 'advance', seq: seqP1, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'to the private line');
+    check('live: only the owner sees the options of their own decision', () => {
+      assert.deepStrictEqual(b.room.scene.choices.map(x => x.label), ['Tell the truth', 'Hold it back']);
+      assert.deepStrictEqual(c.room.scene.choices.map(x => x.label), ['', '']);
+      assert.deepStrictEqual(a.room.scene.choices.map(x => x.label), ['', '']);
+    });
+    const before = a.chosen.length;
+    c.send({ type: 'vote', seq: seqP1, index: 0 });
+    c.send({ type: 'choose', seq: seqP1, index: 0 });
+    a.send({ type: 'choose', seq: seqP1, index: 0 });
+    c.send({ type: 'push', seq: seqP1 });
+    await wait(150);
+    check('live: nobody else can vote, choose or push a character\'s own decision', () => {
+      assert.strictEqual(a.chosen.length, before);
+      assert.deepStrictEqual(a.room.scene.votes, {});
+    });
+    b.send({ type: 'choose', seq: seqP1, index: 1 });
+    await until(() => a.chosen.length === before + 1, 'owner choice');
+    check('live: the owner decides and the narrator receives it', () => assert.strictEqual(a.chosen[before].index, 1));
+
+    a.send(scene('P2', {}, { beats: [{ type: 'say', who: 'marcus', text: 'Well.' }], choices: [{ label: 'One' }, { label: 'Two' }], choiceOwner: 'marcus' }));
+    await sawScene('P2');
+    const seqP2 = a.room.scene.seq;
+    const beforePush = a.chosen.length;
+    b.send({ type: 'push', seq: seqP2 });
+    await wait(100);
+    check('live: only the narrator can push a decision along', () => assert.strictEqual(a.chosen.length, beforePush));
+    a.send({ type: 'push', seq: seqP2 });
+    await until(() => a.chosen.length === beforePush + 1, 'push');
+    check('live: pushing picks one of the options', () => assert([0, 1].includes(a.chosen[beforePush].index)));
+
+    a.send(scene('P3', {}, { beats: [{ type: 'narr', text: 'Nobody plays Josh.' }], choices: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }], choiceOwner: 'josh' }));
+    await sawScene('P3');
+    const beforeRandom = a.chosen.length;
+    await until(() => a.chosen.length === beforeRandom + 1, 'game decides');
+    check('live: a role nobody plays decides at random', () => assert([0, 1, 2].includes(a.chosen[beforeRandom].index)));
+
+    a.send({ type: 'settings', settings: { chooser: 'lead' } });
+    a.send(scene('P4', { lead: 'marcus' }, { beats: [{ type: 'narr', text: 'Who decides?' }], choices: [{ label: 'One' }, { label: 'Two' }] }));
+    await sawScene('P4');
+    const seqP4 = a.room.scene.seq;
+    const beforeLead = a.chosen.length;
+    b.send({ type: 'choose', seq: seqP4, index: 0 });
+    await wait(100);
+    check('live: with a switched lead the old lead can no longer decide', () => assert.strictEqual(a.chosen.length, beforeLead));
+    c.send({ type: 'choose', seq: seqP4, index: 0 });
+    await until(() => a.chosen.length === beforeLead + 1, 'new lead decides');
+    check('live: the new lead decides when the chooser is the lead', () => assert.strictEqual(a.chosen[beforeLead].index, 0));
 
     a.send({
       type: 'scene', state: { scene: 'S3' },
