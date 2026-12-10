@@ -27,6 +27,8 @@ html, body {
   font-family: var(--serif);
 }
 
+body { overflow-x: clip; }
+
 #app {
   min-height: 100vh;
   min-height: 100dvh;
@@ -753,8 +755,8 @@ h3 {
 }
 
 /* ---------- Phone-first (App Store build) ---------- */
-html { -webkit-tap-highlight-color: transparent; }
-body { overscroll-behavior-y: none; -webkit-touch-callout: none; }
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { -webkit-touch-callout: none; }
 .btn, .tool, .cards-dot { -webkit-user-select: none; user-select: none; }
 #rotate { display: none; }
 
