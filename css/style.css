@@ -894,3 +894,13 @@ button, .btn { border-radius: var(--radius); }
 .nav-go, .cards-dot { border-radius: 50%; }
 .nav-pill { border-radius: 99px; }
 .mail-row { border-radius: 0; }
+
+/* ---------- Lobby bar: Ready button and the tabs that fill in once the game starts ---------- */
+#screen-mp-lobby { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom)); }
+.nav-go.go-ready { background: #7fae8b; color: #10140f; }
+.nav-go.go-ready + .nav-cap, .nav-mid:has(.go-ready) .nav-cap { color: #9bc7a6; }
+.mp-nav .nav-tab { animation: tab-in 0.6s cubic-bezier(.2, .9, .3, 1.25) both; }
+.mp-nav .nav-side .nav-tab:nth-child(2) { animation-delay: 0.1s; }
+.mp-nav .nav-side .nav-tab:nth-child(3) { animation-delay: 0.2s; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(1.2rem) scale(0.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mp-nav .nav-tab { animation: none; } }

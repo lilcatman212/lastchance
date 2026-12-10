@@ -29,6 +29,51 @@
 
   function clear() {
     root.innerHTML = '';
+    if (nav) nav.el.classList.add('hidden');
+  }
+
+  // The bar lives outside the lobby panel so its Ready button can animate between renders.
+  var nav = null;
+
+  function ensureNav() {
+    if (nav) return nav;
+    var el = h('nav', 'mp-nav hidden');
+    el.setAttribute('aria-label', 'Lobby controls');
+    var top = h('div', 'nav-top');
+    var status = h('p', 'nav-status');
+    top.appendChild(status);
+    var row = h('div', 'nav-row');
+    var mid = h('div', 'nav-mid');
+    var go = h('button', 'nav-go');
+    go.type = 'button';
+    go.innerHTML = '<span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+    var cap = h('span', 'nav-cap', 'Ready');
+    mid.appendChild(go);
+    mid.appendChild(cap);
+    row.appendChild(h('div', 'nav-side'));
+    row.appendChild(mid);
+    row.appendChild(h('div', 'nav-side'));
+    el.appendChild(top);
+    el.appendChild(row);
+    document.body.appendChild(el);
+    nav = { el: el, status: status, go: go, cap: cap, ready: false };
+    go.addEventListener('click', function () { MPNet.send({ type: 'ready', ready: !nav.ready }); });
+    return nav;
+  }
+
+  function updateNav(room, you) {
+    var n = ensureNav();
+    var me = room.players.filter(function (p) { return p.id === you; })[0];
+    var readyCount = room.players.filter(function (p) { return p.ready && p.connected; }).length;
+    n.ready = !!(me && me.ready);
+    n.go.classList.toggle('go-ready', n.ready);
+    n.go.disabled = room.players.length < 2;
+    n.go.setAttribute('aria-pressed', n.ready ? 'true' : 'false');
+    n.go.setAttribute('aria-label', n.ready ? 'Ready. Tap to undo' : 'Tap when you are ready');
+    n.cap.textContent = n.ready ? 'Ready' : 'Not ready';
+    n.status.textContent = room.players.length < 2 ? 'Waiting for more players\u2026'
+      : readyCount === room.players.length ? 'Everyone is ready. Starting\u2026' : readyCount + ' of ' + room.players.length + ' ready';
+    n.el.classList.remove('hidden');
   }
 
   function backToTitle() {
@@ -176,7 +221,7 @@
       var tags = [];
       if (p.id === room.hostId) tags.push('Host');
       if (p.id === room.narratorId) tags.push('Narrator');
-      if (!p.connected) tags.push('offline'); else if (p.ready || p.id === room.hostId) tags.push('ready');
+      if (!p.connected) tags.push('offline'); else if (p.ready) tags.push('ready');
       li.appendChild(h('span', 'mp-tags', tags.join(' · ')));
       if (isHost && p.id !== room.narratorId) li.appendChild(button('Make narrator', function () { MPNet.send({ type: 'setNarrator', playerId: p.id }); }, 'btn small'));
       if (isHost && p.id !== you) li.appendChild(button('Remove', function () { MPNet.send({ type: 'kick', playerId: p.id }); }, 'btn small'));
@@ -240,23 +285,13 @@
     root.appendChild(h('p', 'plain', summary));
 
     var go = h('div', 'stack');
-    if (isHost) {
-      var waiting = room.players.filter(function (p) { return p.id !== room.hostId && !(p.ready && p.connected); });
-      var unclaimed = roles.filter(function (r) { return !room.assignments[r.id]; }).length;
-      var why = room.players.length < 2 ? 'Waiting for more players.'
-        : waiting.length ? 'Waiting for: ' + waiting.map(function (p) { return p.name; }).join(', ') + '.'
-          : (unclaimed ? unclaimed + ' unclaimed role' + (unclaimed === 1 ? '' : 's') + ' will be played by the game.' : 'Everyone is ready.');
-      go.appendChild(h('p', 'mp-hint', why));
-      var start = button('Start the game', function () { MPNet.send({ type: 'start' }); });
-      start.disabled = room.players.length < 2 || waiting.length > 0;
-      go.appendChild(start);
-    } else {
-      var me = byId[you];
-      go.appendChild(button(me && me.ready ? 'Ready (tap to undo)' : 'I am ready', function () { MPNet.send({ type: 'ready', ready: !(me && me.ready) }); }));
-    }
+    var unclaimed = roles.filter(function (r) { return !room.assignments[r.id]; }).length;
+    go.appendChild(h('p', 'mp-hint', (unclaimed ? unclaimed + ' unclaimed role' + (unclaimed === 1 ? '' : 's') + ' will be played by the game. ' : '')
+      + 'When setup is done, everyone taps the Ready button below. The game starts once all players are ready.'));
     go.appendChild(button('Leave room', backToTitle));
     root.appendChild(go);
     show();
+    updateNav(room, you);
   }
 
   function field(label, control) {
@@ -291,6 +326,7 @@
     },
 
     leave: function () {
+      if (nav) nav.el.classList.add('hidden');
       MPNarrator.stop();
       MPNet.close();
     }
@@ -299,6 +335,7 @@
   MPNet.listen(function (msg) {
     var shown = !root.classList.contains('hidden');
     if (msg.type === 'room' && msg.room.phase === 'lobby') renderLobby(msg.room, msg.you);
+    else if (msg.type === 'room' && nav) nav.el.classList.add('hidden');
     else if (msg.type === 'error' && shown) {
       var err = root.querySelector('.mp-error') || h('p', 'mp-error');
       err.textContent = msg.message;

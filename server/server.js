@@ -210,6 +210,16 @@ function loadRooms() {
   });
 }
 
+// The game starts by itself once every player has pressed Ready.
+function everyoneReady(room) {
+  const narrator = room.players.find(p => p.id === room.narratorId);
+  return room.players.length >= 2 && room.players.every(p => p.ready && p.connected) && !!(narrator && narrator.connected);
+}
+
+function resetReady(room) {
+  room.players.forEach(p => { p.ready = false; });
+}
+
 function ownerOfBeat(room, beat) {
   return MPRoles.beatOwner(room.assignments, beat, room.narratorId);
 }
@@ -303,6 +313,7 @@ function handle(ws, msg) {
     switch (msg.type) {
       case 'ready':
         me.ready = !!msg.ready;
+        if (everyoneReady(room)) { room.phase = 'play'; room.scene = null; room.state = null; }
         break;
       case 'claim': {
         if (room.setup.assignMode !== 'pick' || ROLE_IDS.indexOf(msg.role) === -1) return;
@@ -311,6 +322,7 @@ function handle(ws, msg) {
         const held = Object.keys(room.assignments).filter(r => room.assignments[r] === me.id).length;
         if (held >= MPRoles.cap(ROLES.length, pool.length)) return send(ws, { type: 'error', message: 'You already hold your share of roles. Release one first.' });
         room.assignments[msg.role] = me.id;
+        me.ready = false;
         break;
       }
       case 'release':
@@ -323,16 +335,18 @@ function handle(ws, msg) {
         if (ASSIGN_MODES.indexOf(msg.setup.assignMode) !== -1) room.setup.assignMode = msg.setup.assignMode;
         if (SPEEDS[msg.setup.speed]) room.setup.speed = msg.setup.speed;
         pruneAssignments(room);
+        resetReady(room);
         break;
       case 'setNarrator':
         if (!isHost || !room.players.some(p => p.id === msg.playerId)) return;
         room.narratorId = msg.playerId;
         pruneAssignments(room);
+        resetReady(room);
         break;
       case 'randomize':
         if (!isHost) return;
         room.assignments = MPRoles.assign(poolOf(room), ROLES, { fixed: msg.all ? {} : room.assignments });
-        room.players.forEach(p => { if (p.id !== room.hostId) p.ready = false; });
+        resetReady(room);
         break;
       case 'kick': {
         if (!isHost || msg.playerId === me.id) return;

@@ -185,8 +185,10 @@ async function live() {
     check('live: cannot start until everyone is ready', () => assert.strictEqual(a.room.phase, 'lobby'));
     c.send({ type: 'ready', ready: true });
     await until(() => a.room.players.every(p => p.id === a.room.hostId || p.ready), 'ready');
-    a.send({ type: 'start' });
+    check('live: the game waits for the host to be ready too', () => assert.strictEqual(a.room.phase, 'lobby'));
+    a.send({ type: 'ready', ready: true });
     await until(() => a.room.phase === 'play', 'play');
+    check('live: the game starts by itself once everyone is ready', () => assert.strictEqual(a.room.phase, 'play'));
 
     // Turns: narrator [0,2), Bob as Beth [2,4), Cy as Marcus [4,5), the game [5,7).
     a.send({
