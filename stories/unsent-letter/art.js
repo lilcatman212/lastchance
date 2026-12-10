@@ -2,11 +2,11 @@
   'use strict';
   var G = window.GAME = window.GAME || { scenes: {}, characters: {} };
 
-  // No portraits or backdrops yet; cards show initials and scenes show text only.
+  // Portraits only; no backdrops yet, so scenes show text on a plain background.
   G.art = {
     backdrops: {},
     speakers: [],
-    portraits: [],
+    portraits: ['john', 'sam', 'reyes', 'rachel', 'marcus', 'elena', 'dana', 'examiner', 'devon', 'mercer'],
     names: {
       john: 'John', sam: 'Sam', reyes: 'Reyes', rachel: 'Rachel',
       marcus: 'Marcus', elena: 'Elena', dana: 'Dana', examiner: 'Dr. Nair', devon: 'Devon', mercer: 'Mercer'

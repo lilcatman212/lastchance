@@ -16,7 +16,7 @@
       secret: 'You found her and did not call it in right away. Every hour of delay is a risk to you.'
     },
     amir: {
-      face: { x: 0.5, y: 0.3, z: 1.1 },
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Rebecca\'s younger brother. Long-haul trucker.',
       personality: ['Big and gentle with people he trusts, quick to bristle when cornered.', 'Charming, a little reckless, always has a tab somewhere.', 'Leans on humor when things get serious.'],
       voice: 'Easy, warm, a little rough. Drops into short answers when pressured.',

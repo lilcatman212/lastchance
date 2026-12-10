@@ -53,7 +53,7 @@
       [/^(Q0_|Q1_|Q2_|Q3_|Q_cleared|Q_suspect|C1_|C2_|C3_|C_released|W_|X_amir$|E_justice|E_walks|E_acc_|EP_clinic_news)/, 'doyle']
     ],
 
-    portraits: ['josh', 'richard', 'amir', 'janice', 'jimmy', 'mari', 'marcus', 'doyle', 'sully', 'walt'],
+    portraits: ['beth', 'josh', 'richard', 'amir', 'janice', 'jimmy', 'mari', 'marcus', 'doyle', 'sully', 'walt'],
 
     names: {
       beth: 'Beth', rebecca: 'Rebecca', josh: 'Josh', richard: 'Richard', amir: 'Amir', janice: 'Janice', jimmy: 'Jimmy',

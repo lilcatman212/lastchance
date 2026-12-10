@@ -5,6 +5,7 @@
   // Acting notes for the multiplayer role cards. `secret` is shown only to the player who holds the role.
   G.cards = {
     john: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Sam\'s father. A father who refuses to let his son be remembered as a quitter.',
       personality: ['Grounded, observant and stubborn.', 'Not a detective. He relies on knowing his son and on common sense.', 'Quietly intense. He asks questions like a grieving father, then catches people in their contradictions.'],
       voice: 'Plain and steady, with a working man\'s patience. Short sentences. He rarely raises his voice.',
@@ -15,6 +16,7 @@
       secret: 'You have survived dark thoughts of your own. Because you know what real despair looks like, you are certain Sam was not in it.'
     },
     sam: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'The man everyone is trying to understand.',
       personality: ['Easygoing, warm and funny with his family.', 'A veteran who learned to keep things to himself.', 'Left-handed, and proud of passing that on to his daughter.'],
       voice: 'Casual and affectionate. Closes a subject without ever slamming it.',
@@ -25,6 +27,7 @@
       secret: 'He found evidence that someone he trusted committed terrible crimes in Iraq, and that evening he was going to send it.'
     },
     reyes: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Detective Frank Reyes. Tired, practical, and quick to close a clean file.',
       personality: ['A seasoned homicide detective who has seen many veterans come home broken.', 'Procedural and impatient, but not corrupt.', 'He treats a grieving family with sympathy and a notebook.'],
       voice: 'Dry, patient and courteous. He apologizes first and asks his real question second.',
@@ -35,6 +38,7 @@
       secret: 'You received a text from a number you do not recognize: Monday review. Keep it simple. You have told no one.'
     },
     rachel: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Sam\'s wife. Warm, exhausted and fiercely protective of Marley.',
       personality: ['Raw and swinging between shock and sudden anger.', 'Wants to shield her daughter from this.', 'Guarded around strangers and open with family.'],
       voice: 'Soft and quick. Her voice cracks when she is angry rather than when she is sad.',
@@ -45,6 +49,7 @@
       secret: 'On Wednesday night you overheard Sam in the backyard: I don\'t care what rank he holds, I\'m not burying this. You assumed it was office politics.'
     },
     marcus: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'A senior quant at Sam\'s firm.',
       personality: ['Arrogant and defensive.', 'Paranoid about his career.', 'Lies poorly when cornered.'],
       voice: 'Fast, clipped, Ivy League. He sweats before he lies.',
@@ -55,6 +60,7 @@
       secret: 'He was having an affair with the firm\'s HR director and dropped her off near Sam\'s house on Friday night.'
     },
     elena: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Sam\'s manager. Precise and genuinely saddened.',
       personality: ['Analytical, composed and observant.', 'Dislikes speculation.'],
       voice: 'Measured and exact.',
@@ -65,6 +71,7 @@
       secret: 'You recognized the Army Signals address on the files Sam decrypted. Saying so breaks the firm\'s contract.'
     },
     dana: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'The firm\'s HR director. Discreet and careful.',
       personality: ['Poised and professional.', 'Protective of the firm and of her own reputation.'],
       voice: 'Quiet and precise. She answers the question that was asked and no more.',
@@ -75,6 +82,7 @@
       secret: 'Marcus was with her on Friday evening, and nobody at the firm knows.'
     },
     examiner: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'The county medical examiner. Precise and unwilling to guess.',
       personality: ['Careful, unhurried and quietly kind.', 'Will not say more than the findings support.'],
       voice: 'Calm and exact. Short, clinical sentences, softened for the family.',
@@ -85,6 +93,7 @@
       secret: 'The angle of the shot is awkward for a right-handed shooter, and you have not decided yet whether that is worth saying.'
     },
     devon: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Sam\'s army buddy. Guilt-ridden and paranoid.',
       personality: ['Twitchy and loyal.', 'Expects retaliation.'],
       voice: 'Low and fast. Avoids eye contact.',
@@ -95,6 +104,7 @@
       secret: 'He was the one who leaked the files to Sam, and he called Sam six times on Friday to warn him.'
     },
     mercer: {
+      face: { x: 0.5, y: 0.17, z: 1.5 },
       title: 'Sam\'s former squad leader. A war hero.',
       personality: ['Charismatic, disciplined and calculating.', 'Plays the stoic soldier mourning a brother.'],
       voice: 'Polite and respectful, with sir and ma\'am. He never loses his temper early.',
