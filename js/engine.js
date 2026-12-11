@@ -22,10 +22,29 @@
     return lines;
   }
 
+  // A collect round asks every named player for a private pick; each field may depend on the story so far.
+  function resolveCollect(c) {
+    var d = State.data;
+    function val(v) { return typeof v === 'function' ? v(d) : v; }
+    return { prompt: val(c.prompt) || '', options: val(c.options) || [], players: val(c.players) || null, exclude: val(c.exclude) || [], max: c.max || 1, store: val(c.store) };
+  }
+
+  // A story can hand a dead or absent character's lines to someone else, and name whoever now holds the role in narration.
+  function standIn(who) {
+    var m = window.GAME.meta && window.GAME.meta.standIn;
+    return who && m && m[who] ? m[who](State.data) || who : who;
+  }
+
+  function fill(text) {
+    var tokens = window.GAME.meta && window.GAME.meta.tokens;
+    if (!tokens || typeof text !== 'string') return text;
+    return text.replace(/\{(\w+)\}/g, function (all, key) { return tokens[key] ? tokens[key](State.data) : all; });
+  }
+
   function render(s) {
     var paragraphs = (s.text || [])
       .filter(function (p) { return typeof p === 'string' || Conditions.check(p.if); })
-      .map(function (p) { return typeof p === 'string' ? { t: p } : { t: p.t, who: p.who, only: p.only }; });
+      .map(function (p) { return typeof p === 'string' ? { t: fill(p) } : { t: fill(p.t), who: standIn(p.who), only: p.only }; });
 
     var choices = (s.choices || []).filter(function (c) { return Conditions.check(c.requires); });
 
@@ -57,6 +76,9 @@
         ownerVisible: !!s.ownerVisible,
         owner: s.owner === 'lead' ? (State.data.lead || window.GAME.meta.protagonist) : (s.owner || null),
         once: !!s.once,
+        collect: s.collect ? resolveCollect(s.collect) : null,
+        forceVote: !!s.forceVote,
+        autoPick: typeof s.autoPick === 'function' ? s.autoPick(State.data) : null,
         proceed: function () { Engine.choose({ next: s.next }); }
       });
       return;

@@ -155,7 +155,7 @@
 
   // The story can hand the lead to another character mid-game; the narrator's state records who.
   function leadRole(room) {
-    return (room && room.state && room.state.lead) || (window.GAME.meta && window.GAME.meta.protagonist) || 'beth';
+    return (room && room.state && room.state.lead) || (window.GAME.meta && window.GAME.meta.protagonist) || '';
   }
 
   function leadName(room) { return Stage.nameOf(leadRole(room)); }
@@ -185,6 +185,7 @@
 
   function deciderId(room) {
     var s = room.scene;
+    if (s.forceVote && !s.final && s.choices.length > 1) return null;
     if (s.final || s.choices.length < 2 || room.setup.chooser === 'narrator') return room.narratorId;
     if (room.setup.chooser === 'lead') return MPRoles.owner(room.assignments, leadRole(room), room.narratorId);
     return null;
@@ -203,7 +204,7 @@
 
   // One way forward and nothing to decide: no sheet, the nav button moves the story on.
   function isSingle(s) {
-    return !!s && s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner;
+    return !!s && s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner && !s.collect;
   }
 
   function canMoveOn(room, you) {
@@ -253,6 +254,7 @@
     } else if (s.cursor >= s.beats.length) {
       cap = 'Options';
       status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026'
+        : s.collect ? (s.collectors.indexOf(you) !== -1 && !(s.picks && s.picks[you]) ? 'Make your pick' : 'Waiting for everyone to answer\u2026')
         : s.choiceOwner && room.assignments[s.choiceOwner] !== you ? Stage.nameOf(s.choiceOwner) + ' is deciding\u2026' : 'Choose what happens next';
     } else {
       var beat = s.beats[s.cursor];
@@ -331,9 +333,45 @@
     var s = room.scene;
     if (!s || s.prop || !s.choices.length || s.chosen !== null) return false;
     if (s.cursor < s.beats.length) return false;
+    if (s.collect) return true;
     // Everyone sees a character's own decision happening; only that character's player gets the options.
     if (s.choiceOwner) return true;
     return !isSingle(s);
+  }
+
+  // Everyone named answers privately at the same time; nobody sees another player's pick.
+  function renderCollect(room, you, sheet, was) {
+    var s = room.scene;
+    var c = s.collect;
+    var inRound = s.collectors.indexOf(you) !== -1;
+    var mine = (s.picks && s.picks[you]) || [];
+    var answered = s.pickedBy.filter(function (id) { return s.collectors.indexOf(id) !== -1; }).length;
+    sheet.appendChild(h('h3', 'vote-title', inRound ? (c.prompt || 'Make your pick') : 'Waiting for the others'));
+    sheet.appendChild(h('p', 'vote-sub', (inRound ? 'Only you can see your answer. ' + (c.max > 1 ? 'Pick up to ' + c.max + '. ' : '') : 'This one is not yours to answer. ')
+      + answered + ' of ' + s.collectors.length + ' answered.'));
+    var first = null;
+    if (inRound) {
+      var list = h('ul', 'vote-list');
+      c.options.forEach(function (o) {
+        var li = h('li', 'vote-row');
+        var picked = mine.indexOf(o.id) !== -1;
+        var opt = h('button', 'vote-opt' + (picked ? ' mine' : ''));
+        opt.type = 'button';
+        opt.setAttribute('aria-pressed', picked ? 'true' : 'false');
+        opt.appendChild(h('span', 'vote-label', o.label));
+        opt.addEventListener('click', function () {
+          var next = c.max === 1 ? [o.id] : picked ? mine.filter(function (x) { return x !== o.id; }) : mine.concat(o.id).slice(-c.max);
+          if (next.length) MPNet.send({ type: 'pick', seq: s.seq, ids: next });
+        });
+        li.appendChild(opt);
+        if (!first) first = opt;
+        list.appendChild(li);
+      });
+      sheet.appendChild(list);
+    }
+    sheet.removeAttribute('inert');
+    sheet.classList.add('open');
+    return was ? null : first;
   }
 
   function renderOwned(room, you, sheet, was) {
@@ -378,10 +416,11 @@
       var isNarrator = you === room.narratorId;
       var multi = s.choices.length > 1;
       var decider = deciderId(room);
-      var voting = room.setup.chooser === 'vote' && multi && !s.final;
+      var voting = (room.setup.chooser === 'vote' || s.forceVote) && multi && !s.final;
       var first = null;
       sheet.innerHTML = '';
       sheet.appendChild(h('div', 'vote-grip'));
+      if (s.collect) return renderCollect(room, you, sheet, was);
       if (s.choiceOwner) return renderOwned(room, you, sheet, was);
       sheet.appendChild(h('h3', 'vote-title', s.final ? 'The story is over' : 'What should you do?'));
       var sub = '';

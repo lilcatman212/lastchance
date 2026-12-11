@@ -37,6 +37,9 @@
         scene: {
           id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null, choiceVisible: !!p.ownerVisible,
           choices: p.choices.map(function (c) { return { label: c.label }; }),
+          autoPick: p.autoPick,
+          forceVote: !!p.forceVote,
+          collect: p.collect,
           prop: p.prop ? { type: p.prop.type, label: evidenceLabel(p.prop) || (meta().propLabels || {})[p.prop.type] || 'an item', spec: p.prop } : null
         }
       });
@@ -86,6 +89,13 @@
       Object.assign(State.data, incoming);
       State.save();
       p.proceed();
+    } else if (msg.type === 'collected' && held && held.collect) {
+      var round = held;
+      held = null;
+      State.data.flags = State.data.flags || {};
+      State.data.flags[round.collect.store] = msg.result;
+      State.save();
+      Engine.choose(round.choices[0]);
     } else if (msg.type === 'chosen' && held && !held.prop) {
       var c = held.choices[msg.index];
       if (!c) return;

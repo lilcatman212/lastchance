@@ -153,12 +153,13 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ls-rooms-'));
 
 function client() {
   const ws = new WebSocket('ws://127.0.0.1:' + PORT + '/ws');
-  const c = { ws, room: null, you: null, token: null, chosen: [], propDone: [], errors: [] };
+  const c = { ws, room: null, you: null, token: null, chosen: [], collected: [], propDone: [], errors: [] };
   ws.on('message', d => {
     const m = JSON.parse(d.toString());
     if (m.type === 'room') { c.room = m.room; c.you = m.you; }
     if (m.type === 'joined') c.token = m.token;
     if (m.type === 'chosen') c.chosen.push(m);
+    if (m.type === 'collected') c.collected.push(m);
     if (m.type === 'propDone') c.propDone.push(m);
     if (m.type === 'error') c.errors.push(m.message);
   });
@@ -391,6 +392,13 @@ async function live() {
     await until(() => a.chosen.length === beforeRandom + 1, 'game decides');
     check('live: a role nobody plays decides at random', () => assert([0, 1, 2].includes(a.chosen[beforeRandom].index)));
 
+    a.send(scene('P3b', {}, { beats: [{ type: 'narr', text: 'Nobody plays Josh, and the story leans.' }], choices: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }], choiceOwner: RD, autoPick: 2 }));
+    await sawScene('P3b');
+    a.send({ type: 'advance', seq: a.room.scene.seq, cursor: 0 });
+    const beforeAuto = a.chosen.length;
+    await until(() => a.chosen.length === beforeAuto + 1, 'game decides by story');
+    check('live: a role nobody plays takes the option the story names', () => assert.strictEqual(a.chosen[beforeAuto].index, 2));
+
     a.send({ type: 'settings', settings: { chooser: 'lead' } });
     a.send(scene('P4', { lead: RB }, { beats: [{ type: 'narr', text: 'Who decides?' }], choices: [{ label: 'One' }, { label: 'Two' }] }));
     await sawScene('P4');
@@ -404,6 +412,63 @@ async function live() {
     c.send({ type: 'choose', seq: seqP4, index: 0 });
     await until(() => a.chosen.length === beforeLead + 1, 'new lead decides');
     check('live: the new lead decides when the chooser is the lead', () => assert.strictEqual(a.chosen[beforeLead].index, 0));
+
+    // A scene can force a group vote even when the narrator normally decides.
+    a.send({ type: 'settings', settings: { chooser: 'narrator' } });
+    a.send(scene('FV', {}, { beats: [{ type: 'narr', text: 'Name them.' }], choices: [{ label: 'One' }, { label: 'Two' }], forceVote: true }));
+    await sawScene('FV');
+    const seqFV = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqFV, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'FV line read');
+    const beforeFV = a.chosen.length;
+    b.send({ type: 'vote', seq: seqFV, index: 1 });
+    c.send({ type: 'vote', seq: seqFV, index: 1 });
+    await wait(100);
+    check('live: a forced vote waits for every player', () => assert.strictEqual(a.chosen.length, beforeFV));
+    a.send({ type: 'vote', seq: seqFV, index: 1 });
+    await until(() => a.chosen.length === beforeFV + 1, 'forced vote decided');
+    check('live: a forced vote goes ahead on a unanimous pick', () => assert.strictEqual(a.chosen[beforeFV].index, 1));
+
+    // A collect round: everyone answers privately, then the narrator gets all answers at once.
+    const round = { prompt: 'Call or accuse?', max: 1, options: [{ id: 'police', label: 'Call' }, { id: 'accuse', label: 'Accuse' }] };
+    a.send(scene('K1', {}, { beats: [{ type: 'narr', text: 'Decide.' }], choices: [{ label: 'Continue' }], collect: round }));
+    await sawScene('K1');
+    const seqK = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqK, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'K1 line read');
+    b.send({ type: 'pick', seq: seqK, ids: ['accuse'] });
+    c.send({ type: 'pick', seq: seqK, ids: ['police'] });
+    a.send({ type: 'pick', seq: seqK, ids: ['nobody'] });
+    await until(() => b.room.scene.pickedBy.length === 2, 'two picks');
+    check('live: a pick stays private to the player who made it', () => {
+      assert.deepStrictEqual(c.room.scene.picks, { [c.you]: ['police'] });
+      assert.strictEqual(b.room.scene.picks[c.you], undefined);
+    });
+    check('live: an unknown option is rejected and the round waits for everyone', () => {
+      assert.strictEqual(a.room.scene.pickedBy.length, 2);
+      assert.strictEqual(a.collected.length, 0);
+    });
+    a.send({ type: 'pick', seq: seqK, ids: ['police'] });
+    await until(() => a.collected.length === 1, 'collected');
+    check('live: the narrator receives every pick once all have answered', () => {
+      const r = a.collected[0].result;
+      assert.strictEqual(r.length, 3);
+      assert.deepStrictEqual(r.find(x => x.player === b.you).ids, ['accuse']);
+      assert.deepStrictEqual(r.find(x => x.player === b.you).roles, [RA]);
+    });
+
+    // A round limited to named players does not wait for anyone else.
+    a.send(scene('K2', {}, { beats: [{ type: 'narr', text: 'Case.' }], choices: [{ label: 'Continue' }], collect: Object.assign({}, round, { players: [c.you] }) }));
+    await sawScene('K2');
+    const seqK2 = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqK2, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'K2 line read');
+    b.send({ type: 'pick', seq: seqK2, ids: ['police'] });
+    await wait(100);
+    check('live: a player outside the round cannot answer it', () => assert.strictEqual(a.collected.length, 1));
+    c.send({ type: 'pick', seq: seqK2, ids: ['accuse'] });
+    await until(() => a.collected.length === 2, 'named players collected');
+    check('live: a named-player round ends when they have answered', () => assert.deepStrictEqual(a.collected[1].result.map(x => x.player), [c.you]));
 
     a.send({
       type: 'scene', state: { scene: 'S3' },

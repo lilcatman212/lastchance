@@ -28,7 +28,7 @@
   // The character the second-person narration is about; stories with two leads can switch it mid-game.
   function lead() {
     var d = window.State && State.data;
-    return (d && d.lead) || meta().protagonist || 'beth';
+    return (d && d.lead) || meta().protagonist || '';
   }
 
   // Everyone but the protagonist and the narrator-read speakers can open a sentence or be named in an attribution.

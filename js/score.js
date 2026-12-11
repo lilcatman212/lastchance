@@ -13,7 +13,9 @@
     var end = (meta().endings || {})[d.ending];
     var outcome = end ? end.score : 0.3;
     var clues = Math.min(1, found / total);
-    var calm = 1 - Math.min(1, Math.max(0, d.suspicion || 0) / guilty);
+    // Some stories have no meaningful suspicion, so they score on their own rows instead.
+    var showCalm = !meta().hideSuspicion;
+    var calm = showCalm ? 1 - Math.min(1, Math.max(0, d.suspicion || 0) / guilty) : 1;
     var extra = (meta().scoreRows || []).map(function (r) {
       return { label: r.label, weight: r.weight || 1, v: Math.min(1, Math.max(0, r.value(d))) };
     });
@@ -21,7 +23,7 @@
     var raw;
     if (extra.length) {
       var bonus = extra.reduce(function (a, r) { return a + r.v * r.weight; }, 0) / rowWeight;
-      raw = 0.35 * outcome + 0.2 * clues + 0.1 * calm + 0.35 * bonus;
+      raw = showCalm ? 0.35 * outcome + 0.2 * clues + 0.1 * calm + 0.35 * bonus : 0.4 * outcome + 0.2 * clues + 0.4 * bonus;
     } else {
       raw = 0.5 * outcome + 0.3 * clues + 0.2 * calm;
     }
@@ -30,8 +32,8 @@
     var rows = [
       { label: (end && end.text) || 'The case closed', value: Math.round(outcome * 100), note: 'Outcome' },
       { label: found + ' of ' + total + ' clues found', value: Math.round(clues * 100), note: 'Evidence' },
-      { label: meta().suspicionLabel || 'Suspicion', value: Math.round(calm * 100), note: 'Reputation' }
     ];
+    if (showCalm) rows.push({ label: meta().suspicionLabel || 'Suspicion', value: Math.round(calm * 100), note: 'Reputation' });
     extra.forEach(function (r) { rows.push({ label: r.label, value: Math.round(r.v * 100), note: 'Conduct' }); });
     return { score: score, grade: grade, rows: rows };
   }
