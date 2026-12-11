@@ -61,6 +61,29 @@
         "devon",
         "mercer"
       ]
+    },
+    {
+      "id": "kings-head",
+      "title": "The King's Head",
+      "subtitle": "Ireland, 1934",
+      "pitch": "A man dies in the dark of a crowded pub, and everyone in the room has something to hide.",
+      "dir": "stories/kings-head",
+      "files": [
+        "meta",
+        "characters",
+        "clues",
+        "config",
+        "art",
+        "roles",
+        "cards",
+        "choice-lines"
+      ],
+      "scenes": [
+        "opening",
+        "investigation",
+        "finale",
+        "accuse"
+      ]
     }
   ]
 }
