@@ -47,6 +47,9 @@
       choices: h('div', 'mp-choices'),
       presence: h('ul', 'mp-presence'),
       vote: h('section', 'mp-vote'),
+      pause: h('div', 'mp-pause hidden'),
+      jump: h('button', 'mp-jump hidden'),
+      leaveDlg: h('dialog', 'mp-sheet'),
       nav: h('nav', 'mp-nav'),
       navStatus: h('p', 'nav-status'),
       navOverride: h('div', 'nav-override'),
@@ -61,13 +64,27 @@
     refs.cardsDlg.appendChild(refs.cards);
     refs.cardsDlg.appendChild(closeButton());
     refs.detail.setAttribute('aria-label', 'How to play this character');
+    refs.pause.setAttribute('role', 'status');
+    refs.pause.setAttribute('aria-live', 'polite');
+    refs.jump.type = 'button';
+    refs.jump.textContent = 'Jump to latest';
+    refs.jump.addEventListener('click', function () { stick = true; followScript(refs.script.querySelector('.current'), false); });
+    refs.script.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    refs.leaveDlg.setAttribute('aria-label', 'Leave the game');
+    refs.leaveDlg.appendChild(h('h2', null, 'Leave the game?'));
+    refs.leaveDlg.appendChild(h('p', 'vote-sub', 'The game will play your characters from now on, and you will not be able to come back to this game.'));
+    var leaveRow = h('div', 'sheet-actions');
+    leaveRow.appendChild(button('Stay', function () { refs.leaveDlg.close(); }, 'btn'));
+    leaveRow.appendChild(button('Leave the game', doLeave, 'btn danger'));
+    refs.leaveDlg.appendChild(leaveRow);
     refs.bg.alt = '';
     refs.bg.addEventListener('error', function () { this.classList.add('hidden'); });
     refs.live.setAttribute('aria-live', 'polite');
     refs.live.setAttribute('role', 'status');
     refs.vote.setAttribute('aria-live', 'polite');
     refs.vote.setAttribute('aria-label', 'Choose what happens next');
-    [bar, refs.banner, refs.bg, refs.roleLine, refs.script, refs.live, refs.choices, refs.presence, refs.cardsDlg, refs.detail, refs.vote, refs.nav].forEach(function (n) { root.appendChild(n); });
+    [bar, refs.banner, refs.bg, refs.roleLine, refs.script, refs.live, refs.choices, refs.presence, refs.cardsDlg, refs.detail, refs.leaveDlg, refs.vote, refs.jump, refs.pause, refs.nav].forEach(function (n) { root.appendChild(n); });
   }
 
   var ICONS = {
@@ -76,6 +93,7 @@
     people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6m2 3c2 .7 3 2.5 3 6"/>',
     settings: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4v6m-6 4v6"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    leave: '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9"/>',
     go: '<path d="M9 5l7 7-7 7"/>'
   };
 
@@ -123,13 +141,14 @@
     var isNarrator = you === room.narratorId;
     var isLead = MPRoles.owner(room.assignments, leadRole(room), room.narratorId) === you;
     var roles = myRoles(room, you);
-    var key = (isNarrator ? 'n' : '') + (isLead ? 'b' : '') + roles.length;
+    var key = (isNarrator ? 'n' : 'p') + (isLead ? 'b' : '') + roles.length;
     if (key === toolKey) return;
     toolKey = key;
     var tabs = [];
     if (roles.length) tabs.push(tab('cards', 'Cards', openCards, roles.length > 1 ? roles.length : 0));
     tabs.push(tab('journal', 'Journal', function () { UI.openJournal(myRoles(room, you).map(function (r) { return r.id; })); }));
     if (isLead) tabs.push(tab('people', 'People', function () { UI.openPeople(); }));
+    if (!isNarrator) tabs.push(tab('leave', 'Leave', openLeave));
     if (isNarrator) {
       tabs.push(tab('settings', 'Settings', openSettings));
       tabs.push(tab('menu', 'Menu', function () { document.getElementById('dlg-menu').showModal(); }));
@@ -217,18 +236,120 @@
     else if (canMoveOn(room, you)) MPNet.send({ type: 'choose', seq: room.scene.seq, index: 0 });
   }
 
+  /* ---------- leaving, scrolling and buzzing ---------- */
+
+  function openLeave() {
+    if (!refs.leaveDlg.open) refs.leaveDlg.showModal();
+  }
+
+  // The server hands this player's characters to the game; the socket then closes behind the message.
+  function doLeave() {
+    MPNet.send({ type: 'leave' });
+    refs.leaveDlg.close();
+    setTimeout(leaveRoom, 150);
+  }
+
+  var stick = true;
+  var quiet = false;
+
+  function atBottom() {
+    var el = refs.script;
+    var nested = el.scrollHeight > el.clientHeight + 4 && getComputedStyle(el).overflowY === 'auto';
+    if (nested) return el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+    return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 260;
+  }
+
+  // Following the story is automatic until the reader scrolls back; then they are left alone and offered a way down.
+  function onScroll() {
+    if (quiet || !refs) return;
+    stick = atBottom();
+    if (stick) refs.jump.classList.add('hidden');
+  }
+
+  function followScript(cur, changed) {
+    var target = cur || refs.script.lastElementChild;
+    if (!target) return;
+    if (stick) {
+      quiet = true;
+      target.scrollIntoView({ block: cur ? 'center' : 'end', behavior: 'smooth' });
+      setTimeout(function () { quiet = false; }, 700);
+      refs.jump.classList.add('hidden');
+    } else if (changed) {
+      refs.jump.classList.remove('hidden');
+    }
+  }
+
+  function buzz(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* not every phone can vibrate */ }
+  }
+
+  var buzzedTurn = '';
+  var seenPrivate = {};
+
+  // The phone buzzes for the reader whose turn it is, for a private note that has just arrived, and when a decision opens for them.
+  function cues(room, you) {
+    var s = room.scene;
+    if (!s || room.paused) return;
+    var k = s.seq + ':' + s.cursor;
+    if (s.cursor < s.beats.length && ownerOf(room, s.beats[s.cursor]) === you && k !== buzzedTurn) {
+      buzzedTurn = k;
+      buzz(180);
+    }
+    var seen = seenPrivate[s.seq];
+    if (seen === undefined) seen = seenPrivate[s.seq] = s.cursor > 0 ? s.cursor : 0;
+    for (var i = seen; i < s.cursor; i++) {
+      if (s.beats[i] && s.beats[i].only && !s.beats[i].hidden) { buzz([90, 70, 90]); break; }
+    }
+    seenPrivate[s.seq] = Math.max(seen, s.cursor);
+  }
+
+  function lastPrivate(s) {
+    for (var i = s.beats.length - 1; i >= 0; i--) {
+      if (s.beats[i].only && !s.beats[i].hidden) return s.beats[i].text;
+    }
+    return '';
+  }
+
+  // Shown to everyone but the person deciding, so nobody can read the room for who it is.
+  function renderPause(room, you) {
+    var s = room.scene;
+    var show = false;
+    var text = 'Someone is making a decision.';
+    if (s && !room.paused && s.cursor >= s.beats.length && s.chosen === null) {
+      if (s.secretChoice) show = true;
+      else if (s.collect && !s.collected && s.collectors.indexOf(you) === -1) { show = true; text = 'Some players are answering privately.'; }
+    }
+    refs.pause.classList.toggle('hidden', !show);
+    if (!show) return;
+    refs.pause.innerHTML = '';
+    refs.pause.appendChild(h('h2', null, 'Please pause'));
+    refs.pause.appendChild(h('p', null, text));
+    refs.pause.appendChild(h('p', 'mp-pause-sub', 'Look up from your phone. The story carries on in a moment.'));
+    if (you === room.narratorId && s.secretChoice && s.ownerIsPlayer) {
+      refs.pause.appendChild(button('Push it along', function () { MPNet.send({ type: 'push', seq: s.seq }); }, 'nav-pill'));
+    }
+    refs.jump.classList.add('hidden');
+  }
+
   function renderScript(room, you) {
     var s = room.scene;
     var end = turnEnd(room);
     refs.script.innerHTML = '';
+    var marked = false;
     s.beats.forEach(function (b, i) {
+      // What this player cannot read collapses into one neutral line, so nobody can tell how many secrets went out or to whom.
+      if (b.hidden) {
+        if (i < s.cursor && !marked) { refs.script.appendChild(h('li', 'mp-marker', 'A private note was delivered')); marked = true; }
+        return;
+      }
+      marked = false;
       var owner = ownerOf(room, b);
       var state = i < s.cursor ? 'past' : i < end ? 'current' : 'future';
-      var li = h('li', 'mp-line ' + state + (owner === you ? ' mine' : '') + (b.type === 'narr' && !b.who ? ' narr' : '') + (b.only ? (b.hidden ? ' secret-hidden' : ' secret') : ''));
-      var tag = b.only ? (b.hidden ? ' \u00b7 private' : ' \u00b7 only you') : '';
+      var li = h('li', 'mp-line ' + state + (owner === you ? ' mine' : '') + (b.type === 'narr' && !b.who ? ' narr' : '') + (b.only ? ' secret' : ''));
+      var tag = b.only ? ' \u00b7 only you' : '';
       var who = h('span', 'mp-who', speakerLabel(b) + ' \u00b7 ' + nameOf(room, owner) + tag);
       li.appendChild(who);
-      li.appendChild(h('p', null, b.hidden ? speakerLabel(b) + ' is reading something only they can see.' : b.text));
+      li.appendChild(h('p', null, b.text));
       if (i === s.cursor) li.setAttribute('aria-current', 'true');
       refs.script.appendChild(li);
     });
@@ -255,6 +376,7 @@
       cap = 'Options';
       status = s.prop ? '' : s.chosen !== null ? 'Moving on\u2026'
         : s.collect ? (s.collectors.indexOf(you) !== -1 && !(s.picks && s.picks[you]) ? 'Make your pick' : 'Waiting for everyone to answer\u2026')
+        : s.secretChoice ? 'Someone is making a decision\u2026'
         : s.choiceOwner && room.assignments[s.choiceOwner] !== you ? Stage.nameOf(s.choiceOwner) + ' is deciding\u2026' : 'Choose what happens next';
     } else {
       var beat = s.beats[s.cursor];
@@ -333,7 +455,9 @@
     var s = room.scene;
     if (!s || s.prop || !s.choices.length || s.chosen !== null) return false;
     if (s.cursor < s.beats.length) return false;
-    if (s.collect) return true;
+    // Hidden decisions show everyone else a pause screen instead of a sheet.
+    if (s.secretChoice) return false;
+    if (s.collect) return s.collectors.indexOf(you) !== -1;
     // Everyone sees a character's own decision happening; only that character's player gets the options.
     if (s.choiceOwner) return true;
     return !isSingle(s);
@@ -384,6 +508,9 @@
     sheet.appendChild(h('p', 'vote-sub', mine ? (s.choiceVisible ? 'Everyone can see the options, but only you decide.' : 'Nobody else can see these options.')
       : ownerPlayer ? (s.choiceVisible ? 'Only ' + who + ' chooses.' : 'This is ' + who + '\u2019s decision. Nobody else can see the options.') : 'Nobody is playing ' + who + ', so the game decides at random.'));
     var first = null;
+    var note = mine ? lastPrivate(s) : '';
+    if (note) sheet.appendChild(h('p', 'vote-note', note));
+    if (mine && !was) buzz([200, 80, 200]);
     if (mine || s.choiceVisible) {
       var list = h('ul', 'vote-list');
       s.choices.forEach(function (c, i) {
@@ -790,6 +917,8 @@
     var primary = renderGo(room, you);
     renderChoices(room, you);
     var choiceFocus = renderVote(room, you);
+    renderPause(room, you);
+    cues(room, you);
     renderPresence(room);
     openProp(room, you);
 
@@ -799,7 +928,7 @@
       if (refs.detail.open) refs.detail.close();
       var beat = s.beats[s.cursor];
       refs.live.textContent = beat ? (beat.hidden ? 'A private moment.' : speakerLabel(beat) + ': ' + beat.text) : 'Choices are open.';
-      if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      followScript(cur, true);
       var focusEl = choiceFocus || primary;
       if (focusEl && !room.paused) focusEl.focus({ preventScroll: true });
     }

@@ -319,6 +319,9 @@ async function live() {
       assert.strictEqual(c.room.scene.beats[1].text, '');
       assert.strictEqual(a.room.scene.beats[1].hidden, true);
     });
+    check('live: a hidden private line carries nothing that says who it is for', () => {
+      [a, c].forEach(x => assert.deepStrictEqual(x.room.scene.beats[1], { type: 'narr', hidden: true, text: '' }));
+    });
     check('live: private notes, flags and checkpoints are filtered per player', () => {
       assert.deepStrictEqual(b.room.state.priv, { [RA]: ['beth only'] });
       assert.deepStrictEqual(c.room.state.priv, { [RB]: ['marcus only'] });
@@ -333,17 +336,18 @@ async function live() {
     });
     const seqP1 = b.room.scene.seq;
     a.send({ type: 'advance', seq: seqP1, cursor: 0 });
-    await until(() => a.room.scene.cursor === 1, 'to the private line');
-    const lockBase = a.chosen.length;
-    b.send({ type: 'choose', seq: seqP1, index: 0 });
-    await wait(100);
-    check('live: options stay locked while a player still has a line to read', () => assert.strictEqual(a.chosen.length, lockBase));
-    b.send({ type: 'advance', seq: seqP1, cursor: 1 });
-    await until(() => a.room.scene.cursor === 2, 'after the private line');
+    await until(() => a.room.scene.cursor === 2, 'past the private line');
+    check('live: a private line never holds up the story, the cursor moves past it for everyone', () => {
+      [a, b, c].forEach(x => assert.strictEqual(x.room.scene.cursor, 2));
+    });
     check('live: only the owner sees the options of their own decision', () => {
       assert.deepStrictEqual(b.room.scene.choices.map(x => x.label), ['Tell the truth', 'Hold it back']);
       assert.deepStrictEqual(c.room.scene.choices.map(x => x.label), ['', '']);
       assert.deepStrictEqual(a.room.scene.choices.map(x => x.label), ['', '']);
+    });
+    check('live: everyone else cannot tell whose decision it is', () => {
+      [a, c].forEach(x => { assert.strictEqual(x.room.scene.choiceOwner, '_'); assert.strictEqual(x.room.scene.secretChoice, true); });
+      assert.strictEqual(b.room.scene.secretChoice, undefined);
     });
     const before = a.chosen.length;
     c.send({ type: 'vote', seq: seqP1, index: 0 });

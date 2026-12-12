@@ -63,6 +63,15 @@
 
     addJournal: function (text) {
       if (this.data.journal.indexOf(text) === -1) this.data.journal.push(text);
+      this.hold(text);
+    },
+
+    // A note is written down when its scene begins, but readers should not see it until that scene is over.
+    hold: function (text) {
+      if (!this.holdScene) return;
+      var d = this.data;
+      d.jhold = d.jhold || {};
+      if (d.jhold[text] === undefined) d.jhold[text] = this.holdScene;
     },
 
     apply: function (fx) {
@@ -82,7 +91,7 @@
         d.priv = d.priv || {};
         Object.keys(fx.journalPrivate).forEach(function (role) {
           var list = d.priv[role] = d.priv[role] || [];
-          fx.journalPrivate[role].forEach(function (t) { if (list.indexOf(t) === -1) list.push(t); });
+          fx.journalPrivate[role].forEach(function (t) { if (list.indexOf(t) === -1) list.push(t); self.hold(t); });
         });
       }
       if (fx.spend) d.actions = Math.max(0, d.actions - fx.spend);

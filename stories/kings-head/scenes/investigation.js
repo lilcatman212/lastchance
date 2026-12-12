@@ -22,7 +22,7 @@
       `The Guards are sent for. Two of them arrive within the half hour, wet to the skin, and the room goes quiet.`,
       { t: `"Nobody leaves. I wanted to be home before supper, but that does not look likely now."`, who: 'dan' },
       { t: `"The doors are secured, sir. Front and back."`, who: 'drumm' },
-      { t: `"Good lad. Nobody touches the body, nobody touches the bar, and nobody talks until I say so. Now, who is the widow?"`, who: 'dan' },
+      { t: `"Good lad. Nobody touches the body, nobody touches the bar, and nobody talks until I say so. Now, who was sitting with him?"`, who: 'dan' },
       { t: `"I am. He was my husband for forty years."`, who: 'wife' },
       { t: `"I am sorry for it, missus. I will find out who did this."`, who: 'dan' },
       { t: `You were a young constable the autumn Arthur Whitmore vanished. You knew he had a son, but never learned the boy's name. You also remember a robbery at this bar in 1927, and the report said plainly that Simon never fired a shot.`, who: 'dan', only: ['dan'] },
@@ -124,7 +124,7 @@
     ownerVisible: true,
     text: [
       `Wedged beside the till is a leather holster nailed under the bar. Dan breaks the revolver open on the counter. Five chambers loaded, and one spent.`,
-      { t: `The barrel is as clean as a whistle, a good deal cleaner than a gun nobody has fired in seven years has any right to be.`, if: { flags: ['simon_wiped_gun'] } },
+      { t: `The barrel has been wiped bright. For a gun that has sat unfired for seven years, it is cleaner than it has any right to be.`, if: { flags: ['simon_wiped_gun'] } },
       { t: `There is a faint smell of fresh powder in the chamber.`, if: { flags: ['simon_returned_gun'] } },
       { t: `"Five and one fired. Do you want to tell me about that, Simon?"`, who: 'dan' },
       { t: `"I fired it once in my life, the night a man cleaned out my till. I never replaced the round."`, who: 'simon' },
@@ -139,7 +139,6 @@
   S.K_bar_end = {
     place: `Behind the bar`,
     text: [
-      { t: `"That is not how the report reads, Simon."`, who: 'dan', if: { flags: ['dan_pressed_gun'] } },
       { t: `"Then my memory is poor. A man is not at his best with a gun in his face."`, who: 'simon', if: { flags: ['dan_pressed_gun'] } },
       { t: `Dan writes it in his book and says nothing more, and Simon's shoulders loosen a little.`, if: { flags: ['dan_held_gun'] } },
       { t: `"It stays where it is. A publican without his protection in a room of strangers is a brawl waiting to happen, and I want no more shooting tonight."`, who: 'dan' }
@@ -173,7 +172,9 @@
     place: `The bar`,
     owner: 'cameron',
     text: [
-      { t: `"Where were you when the lights failed, Cameron?"`, who: 'dan' },
+      { t: `"Evening, Guard. Can I get you something? A stout, a joke? I have plenty of both."`, who: 'cameron' },
+      { t: `"Cameron, please. No jokes."`, who: 'dan' },
+      { t: `"Where were you when the lights failed?"`, who: 'dan' },
       { t: `"Behind the bar, pouring a stout and telling it a joke. Nobody laughed. Typical."`, who: 'cameron' },
       { t: `You remember Paiva going through to the back passage a few minutes before the lights failed. You did not think a thing of it. You are not sure you should say so now.`, who: 'cameron', only: ['cameron'] }
     ],
@@ -708,7 +709,7 @@
     text: [
       { t: `"Fifty pounds in notes, to whoever can put the right name in the officer's book. Memories improve wonderfully for fifty pounds."`, who: 'henue', if: { flags: ['henue_reward'] } },
       { t: `"Put that away, sir. This is a murder, not an auction."`, who: 'dan', if: { flags: ['henue_reward'] } },
-      { t: `The notes on the bar are fewer than they look. Abaigh studies them, and then Henue, with the first slow frown of the night.`, if: { flags: ['henue_reward'] } },
+      { t: `The notes are thinner than they first looked, and Abaigh notices. She studies the pile, then Henue, and for the first time tonight she is not smiling.`, if: { flags: ['henue_reward'] } },
       { t: `"Fifty pounds. Henue, where does a man in your position come by fifty pounds?"`, who: 'abaigh', if: { flags: ['henue_reward'] } },
       { t: `"Fifty pounds, is it? Well. I may remember a good deal more than I said."`, who: 'kevin', if: function (d) { return !!(d.flags.henue_reward && d.flags.kevin_silent2); } },
       { t: `Kevin takes a sealed letter and a clipping from his coat and puts them into the Guard's hand.`, if: function (d) { return !!(d.flags.henue_reward && d.flags.kevin_silent2); } },
@@ -770,14 +771,14 @@
     place: `By the door`,
     onEnter: [
       { clue: ['C_BROKE'], journal: [`Henue's coat holds three pawn tickets and a tailor's final demand. He is broke.`] },
-      { if: { flags: ['simon_framed_liam'] }, clue: ['C_RAG', 'C_FRAME'], journal: [`A powder-stained bar rag was found in Liam's coat. It came from behind the bar.`] }
+      { if: { flags: ['simon_framed_liam'] }, clue: ['C_RAG', 'C_FRAME'], journal: [`A powder-stained rag was found in Liam's coat.`] }
     ],
     text: [
       `The coats hang on pegs by the door, still wet from the rain. {cop} goes through them one at a time.`,
       `The best-cut coat in the room is Henue's. In its pockets are three pawn tickets, a tailor's final demand, and eleven shillings.`,
-      { t: `"A man who buys rounds on a pawnbroker's money."`, who: 'dan' },
-      { t: `In the pocket of Liam's good coat is a bar rag, stiff with oil and smelling of powder.`, if: { flags: ['simon_framed_liam'] } },
-      { t: `"A rag from behind the bar, in a customer's coat. That wants explaining."`, who: 'dan', if: { flags: ['simon_framed_liam'] } }
+      { t: `"A fine coat with a pawnbroker's pockets. He has been buying those rounds on borrowed money."`, who: 'dan' },
+      { t: `In the pocket of Liam's good coat is a rag, stiff with oil and smelling of powder.`, if: { flags: ['simon_framed_liam'] } },
+      { t: `"A rag smelling of powder, in a customer's coat. That wants explaining."`, who: 'dan', if: { flags: ['simon_framed_liam'] } }
     ],
     next: 'K_coats_route'
   };
@@ -793,7 +794,7 @@
     place: `By the door`,
     owner: 'liam',
     text: [
-      { t: `"Liam. A rag from behind the bar, in your coat, smelling of powder. Explain it."`, who: 'dan' },
+      { t: `"Liam. A rag in your coat, smelling of powder. Explain it."`, who: 'dan' },
       { t: `You have never touched that rag. Somebody put it there, and it was somebody who walked behind that bar tonight. You can say so, lose your temper, or turn your pockets out and hope the Guard believes a troublemaker.`, who: 'liam', only: ['liam'] }
     ],
     choices: [

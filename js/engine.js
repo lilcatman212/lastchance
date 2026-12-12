@@ -144,14 +144,16 @@
     enter: function (id, replay) {
       var s = scene(id);
       State.data.scene = id;
-      if (!replay) State.apply(s.onEnter);
+      if (!replay) { State.holdScene = id; State.apply(s.onEnter); State.holdScene = null; }
       if (s.checkpoint && !replay) mark(id);
       if (s.end) State.data.ending = id;
       State.save();
       if (s.route) {
         for (var i = 0; i < s.route.length; i++) {
           if (Conditions.check(s.route[i].if)) {
+            State.holdScene = s.route[i].next;
             State.apply(s.route[i].effects);
+            State.holdScene = null;
             Engine.enter(s.route[i].next);
             return;
           }
@@ -163,7 +165,9 @@
     },
 
     choose: function (c) {
+      State.holdScene = c.next || null;
       State.apply(c.effects);
+      State.holdScene = null;
       if (c.action === 'retry') {
         var target = scene(State.data.ending || State.data.scene).retry;
         if (!rewind(target)) Engine.start();

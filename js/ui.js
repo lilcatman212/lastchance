@@ -250,11 +250,14 @@
   function openJournal(roleIds) {
     var list = $('journal-list');
     list.innerHTML = '';
-    var entries = State.data.journal.slice();
+    // A note is hidden while the scene that reveals it is still being played.
+    var hold = State.data.jhold || {};
+    function revealed(t) { return !hold[t] || State.data.scene !== hold[t]; }
+    var entries = State.data.journal.filter(revealed);
     var priv = State.data.priv || {};
     var secret = [];
     Object.keys(priv).forEach(function (r) {
-      if (!Array.isArray(roleIds) || roleIds.indexOf(r) !== -1) secret = secret.concat(priv[r]);
+      if (!Array.isArray(roleIds) || roleIds.indexOf(r) !== -1) secret = secret.concat(priv[r].filter(revealed));
     });
     entries = entries.concat(secret);
     var evidence = (State.data.evidence || []).filter(function (id) { return window.GAME.evidence && window.GAME.evidence[id]; });

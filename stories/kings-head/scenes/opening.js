@@ -7,10 +7,13 @@
   S.K_prologue = {
     place: `The town`,
     text: [
+      `Welcome to the King's Head. Tonight a small town, a storm and a locked pub will bring a dozen people together, and one of them will not leave the way they came in. Each of you holds a character and a secret. Listen closely, play your part, and keep your secrets as long as you can.`,
       `Saturday, the eighth of December, 1934. A cold, wet evening in a small Irish town with one main street, one church, and a pub on every corner that matters.`,
       `The King's Head is the one at the top of the high street. Simon's family has kept it for four generations. Simon was born in the room above the bar, and he has lived over it ever since.`,
-      `Everybody has a stool they call their own. Jimbo has the one in the corner by the back wall, and has had it for thirty years. He complains about the draught, the prices, and the way the young ones look at him. Nobody listens any more. His wife says that is the secret of a long marriage.`,
-      `Twenty years ago, in the autumn the Great War began, a rich man named Arthur Whitmore walked out of town and was never seen again. He had owned half the shops on the high street and lent money to the other half. He gave the church its roof and the school its books. Some said he had gone to the war. Some said he had gone to America. For a while, some said Simon knew more than he told. Then the talk faded, as talk does.`,
+      `Everybody has a stool they call their own. Jimbo has the one in the corner by the back wall, and has had it for thirty years. He complains about the draught, the prices, and the way the young ones look at him.`,
+      { t: `"Draught's worse than last winter. The stout costs more every month. And look at that lot over there, staring at me like I owe them money."`, who: 'jimbo' },
+      { t: `"Nobody is staring at you, Jimbo. Drink your stout and be quiet."`, who: 'wife' },
+      `Twenty years ago, in the autumn of 1914, a rich man named Arthur Whitmore walked out of town and was never seen again. He had arrived as a young man with money nobody could quite account for, and within fifteen years he owned half the shops on the high street and lent money to the other half. He gave the church its roof and the school its books, and he liked everybody in town to owe him something. He was forty, a widower, with a son of seven. The war had only just begun, so some said he had gone to enlist, though a man in his position had no need to. Others said he had gone to America with whatever he could carry. The King's Head was the last place anyone saw him, and for a while some said Simon knew more than he told. Then the talk faded, as talk does.`,
       `The pub keeps its habits. The only telephone on the street sits in the office behind the bar. A fuse board hangs in the back passage, untouched since the last storm. And ever since the night a stranger cleaned out his till, Simon keeps something under the bar that he hopes he will never have to take out.`,
       `Tonight the glass is falling, and a storm is coming up from the sea.`
     ],
@@ -24,7 +27,7 @@
     text: [
       `The wind has turned. On the corner under the lamp, Kevin stamps his feet and holds up the last paper of the night.`,
       { t: `"Evening paper! Last copy, and the best one I've sold all week!"`, who: 'kevin' },
-      `A young man in a good coat slows to look. Liam has never walked past a bargain in his life, and he has never paid full price for one either.`,
+      `A young man in a good coat stops under the lamp to look the paper over. Liam can smell a bargain from across the street, and he has never once paid the asking price.`,
       { t: `"What are you asking for it?"`, who: 'liam' },
       { t: `"Twopence, sir, same as it was this morning."`, who: 'kevin' },
       { t: `"Twopence for yesterday's news with tonight's date on it? I'll give you a penny and you can go home out of the cold."`, who: 'liam' },
@@ -44,10 +47,10 @@
     place: `The King's Head`,
     text: [
       `Inside it is warm and loud. The fire is lit, the stout is flowing, and every stool is taken.`,
-      { t: `"Nobody in this room is going to put me in a bad mood tonight. Not the children, not the husbands, not the weather."`, who: 'abaigh' },
+      { t: `"Tonight nobody is going to spoil my mood. Not the children, not the husbands, and not the weather."`, who: 'abaigh' },
       { t: `"You say that every month, and you are home by ten."`, who: 'caitlin' },
-      { t: `"I love being out with the two of you. I only wish this place did not creak so much."`, who: 'nicole' },
-      { t: `"That is the building settling, Nicole. It has been settling for two hundred years."`, who: 'abaigh' },
+      { t: `"I love being out with the two of you. I only wish this place didn't creak so much."`, who: 'nicole' },
+      { t: `"That's only the building settling, Nicole. It's been settling for two hundred years."`, who: 'abaigh' },
       `The door swings open and Henue sweeps in, shaking the damp from his coat to a chorus of greetings and a few groans.`,
       { t: `"Friends! Neighbours! A round for the house, and put it on me. Who am I to let a dry evening go to waste?"`, who: 'henue' },
       { t: `"That is the third round you've bought this month, Henue. Are you buying friends or silence?"`, who: 'cameron' },
@@ -60,7 +63,7 @@
       { t: `The envelope in your coat is Simon's final demand for the room upstairs, and the round you just bought goes on a tab you cannot pay. You are broke, and have been for a year. Two pounds in your pocket, a hundred of Abaigh's money lost at cards before the autumn was out, and a smile. She still thinks it is invested. Nobody can know.`, who: 'henue', only: ['henue'] },
       { t: `Thursday afternoons for two months, and last week sixty pounds from Evan's tin, which Henue swore to return by Saturday. Nicole's look says she heard more than she should have. Laugh it off, and say nothing about the money.`, who: 'caitlin', only: ['caitlin'] },
       { t: `Jimbo caught your eye on the way in and held it a moment longer than he ever has. Yesterday he told you he meant to have it out with somebody tonight. He would not say who.`, who: 'caitlin', only: ['caitlin'] },
-      { t: `"Cam, I open in the morning. Would you ever lock up for me tonight?"`, who: 'paiva' },
+      { t: `"Cam, I open in the morning. Would you mind locking up for me tonight?"`, who: 'paiva' },
       { t: `"And miss the chance to watch you sulk? I'll think about it."`, who: 'cameron' },
       { t: `"I'm not sulking. I'm tired."`, who: 'paiva' },
       { t: `"That is what sulking is, my friend."`, who: 'cameron' },
@@ -90,7 +93,7 @@
     text: [
       `By the fire a stranger in a well-cut coat is telling a story, and Liam is pretending not to be impressed.`,
       { t: `"I have been to every port worth the name. Strange to say, I have never set foot in this pub."`, who: 'weston' },
-      { t: `"And what did it cost you, all this wandering?"`, who: 'liam' },
+      { t: `"And that Galapagos place you keep on about. What did it cost you, all this wandering?"`, who: 'liam' },
       { t: `"The Galapagos? A great deal more time than money. I sailed in on a fishing boat, and the whole island turned out to look at a man in a collar."`, who: 'weston' },
       { t: `"I'd buy the island and put a fence round it. What is the use of money if you can't own the scenery?"`, who: 'liam' },
       { t: `"I once helped a family there mend a roof before the rains. They fed me for a week and would take nothing. I have never felt richer."`, who: 'weston' },
@@ -178,10 +181,9 @@
     text: [
       `The storm settles over the town. The windows shake, and the fire gutters in the draught from the door.`,
       { t: `"Back in a minute. The new keg won't tap itself."`, who: 'paiva' },
-      `Paiva slips through the door to the back passage. Nobody pays him any mind.`,
       `In the office the telephone receiver clatters into its cradle, and Simon comes back behind the bar.`,
       { t: `"That's it. Not one more minute on hold."`, who: 'simon' },
-      { t: `"Hear that thunder, wife? The sky is telling me something."`, who: 'jimbo' },
+      { t: `"Hear that thunder, wife? Bad omen, that. Something is coming tonight."`, who: 'jimbo' },
       { t: `"It is telling you to drink up and go home."`, who: 'wife' },
       `The thunder is closer now. Every glass on the shelf trembles.`
     ],
@@ -222,7 +224,7 @@
   S.K_lights = {
     place: `The King's Head`,
     text: [
-      `The thunder breaks right overhead, so loud the shelves ring, and it rolls on for what feels like an age.`,
+      `The thunder breaks right overhead, so loud the shelves ring, and inside it comes one flat crack that nobody can place. It rolls on for what feels like an age.`,
       { t: `You reseat the fuse and are back behind the bar before anyone has counted to twenty. Nobody looks at you. Everybody is looking at the lights.`, who: 'paiva', only: ['paiva'] },
       { t: `The revolver is in its holster, and your hands are steady. Nobody saw you cross the room. That is what you tell yourself.`, who: 'simon', only: ['simon'] },
       `And then the lights come back.`

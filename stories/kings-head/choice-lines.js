@@ -23,7 +23,7 @@
     [`K_hub|Examine Jimbo and his seat.`]: [`Start with the dead man.`, `Let us see what Jimbo carried.`],
     [`K_hub|Look at the revolver under the bar.`]: [`I want a look at whatever the landlord keeps behind that bar.`, `Let me see the gun under the bar.`],
     [`K_hub|Search the office and the back passage.`]: [`The office first, then the passage.`, `I want to know what is behind that back door.`],
-    [`K_hub|Question Cameron.`]: [`Cameron. A word, and no jokes.`, `You were behind the bar. Let us talk about that.`],
+    [`K_hub|Question Cameron.`]: [`Cameron, a word.`, `You were behind the bar. Let us talk about that.`],
     [`K_hub|Question Kevin.`]: [`Kevin, come here. You see more of this town than most.`, `I have a few questions about the old days.`],
     [`K_hub|Question Weston.`]: [`You, sir, by the fire. A word.`, `A man who has been everywhere should have a good tale for this.`],
     [`K_hub|Question Simon.`]: [`Simon, it is your house. Account for yourself.`, `Landlord, step over here.`],
@@ -82,11 +82,7 @@
     [`K_final_accuse|Name Weston, the stranger with a grudge.`]: [`The stranger. A man who lies about where he has been.`, `Weston had every reason to hate this house.`],
     [`K_final_accuse|Name Abaigh and Henue, who had money to protect.`]: [`The two with the money. There is always money in these things.`, `Abaigh and Henue, and what they stood to lose.`],
 
-    [`K_fuse|Wipe the fuse board with your sleeve.`]: [`Nobody will know I was here.`, `Clean it, and walk away.`],
-    [`K_fuse|Leave the board as you found it.`]: [`Do not linger. Do not touch more than you must.`, `It will look like the storm did it.`],
 
-    [`K_dark|Wipe the revolver on your apron before you put it back.`]: [`Wipe it. Wipe it twice.`, `Nobody has ever held this but me.`],
-    [`K_dark|Put the revolver straight back in its holster.`]: [`Back where it belongs. Quickly now.`, `No time. Put it away.`],
 
     [`K_drumm_command|Lock the doors and keep every one of them in the room.`]: [`Bolt the doors. Every one of you stays where you are.`, `Nobody is walking out of here tonight.`],
     [`K_drumm_command|Send Kevin running to the barracks for help.`]: [`Kevin, you know this town. Fetch help, and be quick about it.`, `Somebody needs to tell the barracks.`],
@@ -98,8 +94,6 @@
 
     [`K_hub|Search the coats by the door.`]: [`Somebody take a look at those coats on the pegs.`, `A man's pockets will tell you more than his mouth.`],
 
-    [`K_frame|Slip the powder-stained bar rag into Liam's coat by the door.`]: [`Just a few steps to the door. Nobody is looking.`, `Let the stranger carry it for me.`],
-    [`K_frame|Leave it. Nobody will look at you.`]: [`Do nothing. Be nothing. Pour a drink.`, `They will never think of the landlord.`],
 
     [`K_x_simon|Nudge the Guard towards Liam: he has been fingering a torn newspaper all night.`]: [`If you want a nervous man, Guard, look at that one by the door.`, `Ask him what he is hiding in that coat.`],
 
@@ -135,7 +129,5 @@
     [`K_x_paiva|Say you were in the passage and saw nobody.`]: [`I was in the passage, sir. I saw nobody at all.`, `I would have noticed anyone.`],
     [`K_x_paiva|Say you do not remember, you were not watching the time.`]: [`I could not swear to the minute, sir.`, `It has been a long night, and I am tired.`],
 
-    [`K_storm2|Draw the revolver and shoot Dan.`]: [`It is only a moment, and nobody will know.`, `Just this once, and then I am gone.`],
-    [`K_storm2|Hold your nerve and stay where you are.`]: [`Steady. Do not move. They have nothing.`, `Wait it out. It will pass.`]
   };
 })();

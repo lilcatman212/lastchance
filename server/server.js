@@ -149,11 +149,19 @@ function redactScene(room, viewerId) {
   const s = room.scene;
   if (!s) return s;
   const mine = rolesOf(room, viewerId);
+  // A private line a viewer cannot read names nobody, so it cannot point at the person who can.
   const beats = s.beats.map(b => (b.only && !b.only.some(r => mine.indexOf(r) !== -1)
-    ? { type: 'narr', who: b.who, only: b.only, hidden: true, text: '' } : b));
+    ? { type: 'narr', hidden: true, text: '' } : b));
   const owner = s.choiceOwner ? room.assignments[s.choiceOwner] : null;
-  const choices = s.choiceOwner && owner !== viewerId && !s.choiceVisible ? s.choices.map(() => ({ label: '' })) : s.choices;
+  const secret = !!(s.choiceOwner && owner !== viewerId && !s.choiceVisible);
+  const choices = secret ? s.choices.map(() => ({ label: '' })) : s.choices;
   const out = Object.assign({}, s, { beats, choices });
+  if (secret) {
+    // Everyone else only learns that somebody is deciding, never who.
+    out.choiceOwner = '_';
+    out.secretChoice = true;
+    out.ownerIsPlayer = !!owner;
+  }
   if (s.collect) {
     // Each player sees only their own pick, plus who has answered so far.
     out.picks = s.picks && s.picks[viewerId] ? { [viewerId]: s.picks[viewerId] } : {};
@@ -170,7 +178,7 @@ function redactState(room, viewerId) {
   const isNarrator = viewerId === room.narratorId;
   const out = isNarrator || leadId(room) === viewerId
     ? Object.assign({}, st)
-    : { journal: st.journal, evidence: st.evidence, met: st.met, clues: st.clues, time: st.time, actions: st.actions, suspicion: st.suspicion, scene: st.scene, lead: st.lead, ending: st.ending };
+    : { journal: st.journal, jhold: st.jhold, evidence: st.evidence, met: st.met, clues: st.clues, time: st.time, actions: st.actions, suspicion: st.suspicion, scene: st.scene, lead: st.lead, ending: st.ending };
   if (!isNarrator) { delete out.cp; delete out.cpn; delete out.seen; }
   if (out.flags && !isNarrator) {
     out.flags = Object.keys(out.flags).reduce((acc, k) => { if (k.indexOf('priv_') !== 0) acc[k] = out.flags[k]; return acc; }, {});
@@ -194,8 +202,16 @@ function send(ws, msg) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
 }
 
+// Private lines never hold the story up: whoever they are for reads them in their own script while the table moves on.
+function settle(room) {
+  const s = room.scene;
+  if (room.phase !== 'play' || !s) return;
+  while (s.cursor < s.beats.length && s.beats[s.cursor].only) s.cursor += 1;
+}
+
 function broadcast(room) {
   room.updated = Date.now();
+  settle(room);
   tryCollect(room);
   room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: publicRoom(room, p.id), you: p.id }));
   scheduleSave(room);
@@ -260,7 +276,7 @@ function armOwned(room) {
     // The story can name the option an unplayed role takes, so it follows what has happened rather than chance.
     chosenFor(room, Number.isInteger(cur.autoPick) && cur.choices[cur.autoPick] ? cur.autoPick : crypto.randomInt(cur.choices.length));
     broadcast(room);
-  }, process.env.GAME_PAUSE_MS ? Number(process.env.GAME_PAUSE_MS) : 3500);
+  }, process.env.GAME_PAUSE_MS ? Number(process.env.GAME_PAUSE_MS) : 3500 + crypto.randomInt(0, 4000));
   ownedTimers.set(room.code, { seq, timer });
 }
 
@@ -440,6 +456,22 @@ function handle(ws, msg) {
   const me = c.player;
   const isHost = me.id === room.hostId;
   const isNarrator = me.id === room.narratorId;
+
+  // Anyone but the narrator may walk out; the game plays their characters from then on.
+  if (msg.type === 'leave') {
+    if (isNarrator) return send(ws, { type: 'error', message: 'The narrator cannot leave the game.' });
+    room.players = room.players.filter(p => p !== me);
+    if (room.hostId === me.id) room.hostId = room.narratorId;
+    pruneAssignments(room);
+    if (room.scene) {
+      delete room.scene.votes[me.id];
+      if (room.scene.picks) delete room.scene.picks[me.id];
+    }
+    send(ws, { type: 'gone' });
+    sockets.delete(room.code + ':' + me.id);
+    ws.ctx = null;
+    return broadcast(room);
+  }
 
   if (room.phase === 'lobby') {
     switch (msg.type) {
