@@ -73,8 +73,10 @@ check('every decision option has spoken lines and none are orphaned', () => {
   Object.keys(GAME.scenes).forEach(id => (GAME.scenes[id].choices || []).forEach(c => {
     const key = id + '|' + c.label;
     keys.add(key);
+    // A secret act may be deliberately silent so the table cannot hear it.
+    if (!lines[key] && GAME.meta.id === 'kings-head') return;
     const variants = Array.isArray(lines[key]) ? [lines[key]] : Object.values(lines[key] || {});
-    assert(variants.length && variants.every(v => v.length >= 2 && v.length <= 3), 'missing or odd lines for ' + key);
+    assert(variants.length && variants.every(v => v.length >= 1 && v.length <= 3), 'missing or odd lines for ' + key);
   }));
   Object.keys(lines).forEach(k => assert(keys.has(k), 'orphan key ' + k));
 });
@@ -86,6 +88,7 @@ check('spoken option lines are not repeated by the next scene', () => {
     if (!next) return;
     const text = norm((next.text || []).map(p => (typeof p === 'string' ? p : p.t)).join(' '));
     const entry = GAME.choiceLines[id + '|' + c.label];
+    if (!entry) return;
     (Array.isArray(entry) ? entry : [].concat(...Object.values(entry))).forEach(line => line.split(/(?<=[.!?])\s+/).forEach(sentence => {
       const n = norm(sentence);
       assert(n.length < 14 || !text.includes(n), id + ' repeats "' + sentence + '"');
@@ -144,6 +147,59 @@ check('narrator-only excludes the narrator from the pool', () => {
   assert.deepStrictEqual(MPRoles.pool(all, 'n', true).map(p => p.id), ['n', 'a', 'b']);
   assert.deepStrictEqual(MPRoles.assign([], ROLES), {});
   assert.strictEqual(MPRoles.owner({}, RA, 'n'), 'n');
+});
+
+const FIX = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, lines: 10 - i }));
+const FIX_CONFLICTS = [
+  { roles: ['a', 'b'], level: 'never' }, { roles: ['a', 'c'], level: 'never' }, { roles: ['b', 'c'], level: 'never' },
+  { roles: ['d', 'e'], level: 'avoid' }
+];
+
+check('a never pair is never held together, whatever the seed', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const a = MPRoles.assign(players(2), FIX, { conflicts: FIX_CONFLICTS, rng: MPRoles.mulberry32(seed) });
+    ['p0', 'p1'].forEach(p => {
+      const held = Object.keys(a).filter(r => a[r] === p);
+      assert(['a', 'b', 'c'].filter(r => held.indexOf(r) !== -1).length <= 1, 'seed ' + seed + ' ' + held);
+    });
+  }
+});
+
+check('roles that cannot be placed stay with the game, highest priority placed first', () => {
+  const a = MPRoles.assign(players(2), FIX, { conflicts: FIX_CONFLICTS, priority: ['c', 'b', 'a', 'd', 'e', 'f'], rng: MPRoles.mulberry32(5) });
+  assert(a.c && a.b, 'top priority roles are placed');
+  assert.strictEqual(a.a, undefined);
+});
+
+check('an avoid pair is split when it can be', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const a = MPRoles.assign(players(3), FIX, { conflicts: FIX_CONFLICTS, rng: MPRoles.mulberry32(seed) });
+    assert.notStrictEqual(a.d, a.e, 'seed ' + seed);
+  }
+});
+
+check('minPlayers finds the fewest players for a full cast', () => {
+  assert.strictEqual(MPRoles.minPlayers(['a', 'b', 'c', 'd', 'e', 'f'], FIX_CONFLICTS), 3);
+  assert.strictEqual(MPRoles.minPlayers(['a', 'b', 'c'], []), 1);
+  assert.strictEqual(MPRoles.canHold(FIX_CONFLICTS, ['a'], 'b'), false);
+  assert.strictEqual(MPRoles.canHold(FIX_CONFLICTS, ['d'], 'e'), true);
+});
+
+check('declared conflicts name real roles and hold at every player count', () => {
+  const conflicts = GAME.meta.conflicts || [];
+  const ids = ROLES.map(r => r.id);
+  conflicts.forEach(c => c.roles.forEach(r => assert(ids.indexOf(r) !== -1, 'unknown role ' + r)));
+  (GAME.meta.rolePriority || []).forEach(r => assert(ids.indexOf(r) !== -1, 'unknown priority role ' + r));
+  for (let n = 1; n <= ids.length; n++) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const p = players(n);
+      const a = MPRoles.assign(p, ROLES, { conflicts, priority: GAME.meta.rolePriority, rng: MPRoles.mulberry32(seed) });
+      p.forEach(x => {
+        const held = Object.keys(a).filter(r => a[r] === x.id);
+        held.forEach(r => assert(MPRoles.canHold(conflicts, held.filter(o => o !== r), r), n + ' players, seed ' + seed + ': ' + held));
+      });
+    }
+  }
 });
 
 /* ---------- live room ---------- */

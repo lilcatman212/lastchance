@@ -199,6 +199,8 @@
     var inPool = pool.some(function (p) { return p.id === you; });
     var cap = MPRoles.cap(roles.length, pool.length);
     var mine = roles.filter(function (r) { return room.assignments[r.id] === you; });
+    var conflicts = (window.GAME.meta && window.GAME.meta.conflicts) || [];
+    var mineIds = mine.map(function (r) { return r.id; });
 
     clear();
     root.appendChild(h('h2', null, 'Lobby'));
@@ -271,6 +273,15 @@
       ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Roles nobody claims are played by the game.'
       : 'The host randomizes roles. Each player gets up to ' + cap + '.';
     root.appendChild(h('p', 'mp-hint', hint));
+    if (isHost && conflicts.length) {
+      var need = MPRoles.minPlayers(roles.map(function (r) { return r.id; }), conflicts);
+      var avoid = 0;
+      pool.forEach(function (p) {
+        avoid += MPRoles.avoidPairs(conflicts, roles.filter(function (r) { return room.assignments[r.id] === p.id; }).map(function (r) { return r.id; }));
+      });
+      root.appendChild(h('p', 'mp-hint', 'Some characters cannot be played by the same person. Every character has a player at ' + need + ' or more players; with fewer, the game plays the rest.'
+        + (avoid ? ' Some players hold characters that work better apart.' : '')));
+    }
     if (isHost) {
       var bar = h('div', 'mp-actions');
       bar.appendChild(button('Randomize all roles', function () { MPNet.send({ type: 'randomize', all: true }); }, 'btn small'));
@@ -286,7 +297,16 @@
       li.appendChild(h('div', 'mp-rmeta', roleBio(r.id) + ' · ' + r.lines + (r.lines === 1 ? ' line' : ' lines')));
       li.appendChild(h('div', 'mp-rowner', ownerId ? (byId[ownerId] ? byId[ownerId].name : '?') : 'Game plays'));
       if (room.setup.assignMode === 'pick') {
-        if (!ownerId && inPool && mine.length < cap) li.appendChild(button('Claim', function () { MPNet.send({ type: 'claim', role: r.id }); }, 'btn small'));
+        if (!ownerId && inPool && mine.length < cap) {
+          if (MPRoles.canHold(conflicts, mineIds, r.id)) {
+            li.appendChild(button('Claim', function () { MPNet.send({ type: 'claim', role: r.id }); }, 'btn small'));
+          } else {
+            var blocked = button('Unavailable', function () {}, 'btn small');
+            blocked.disabled = true;
+            blocked.title = 'This character cannot be played together with one you already hold.';
+            li.appendChild(blocked);
+          }
+        }
         if (ownerId === you || (isHost && ownerId)) li.appendChild(button('Release', function () { MPNet.send({ type: 'release', role: r.id }); }, 'btn small'));
       } else if (isHost && ownerId) {
         li.appendChild(button('Release', function () { MPNet.send({ type: 'release', role: r.id }); }, 'btn small'));

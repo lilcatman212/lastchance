@@ -144,6 +144,18 @@ function rolesOf(room, playerId) {
   return Object.keys(room.assignments).filter(r => room.assignments[r] === playerId);
 }
 
+const rolesHeldBy = rolesOf;
+
+function conflictsOf(room) {
+  const c = storyOf(room).meta.conflicts;
+  return Array.isArray(c) ? c : [];
+}
+
+function priorityOf(room) {
+  const p = storyOf(room).meta.rolePriority;
+  return Array.isArray(p) ? p : [];
+}
+
 // What a given player may see: private lines and a character-owned decision's options reach only that character's player.
 function redactScene(room, viewerId) {
   const s = room.scene;
@@ -485,6 +497,7 @@ function handle(ws, msg) {
         if (!pool.some(p => p.id === me.id) || room.assignments[msg.role]) return;
         const held = Object.keys(room.assignments).filter(r => room.assignments[r] === me.id).length;
         if (held >= MPRoles.cap(storyOf(room).roles.length, pool.length)) return send(ws, { type: 'error', message: 'You already hold your share of roles. Release one first.' });
+        if (!MPRoles.canHold(conflictsOf(room), rolesHeldBy(room, me.id), msg.role)) return send(ws, { type: 'error', message: 'That character cannot be played together with one you already hold.' });
         room.assignments[msg.role] = me.id;
         me.ready = false;
         break;
@@ -509,7 +522,9 @@ function handle(ws, msg) {
         break;
       case 'randomize':
         if (!isHost) return;
-        room.assignments = MPRoles.assign(poolOf(room), storyOf(room).roles, { fixed: msg.all ? {} : room.assignments });
+        room.assignments = MPRoles.assign(poolOf(room), storyOf(room).roles, {
+          fixed: msg.all ? {} : room.assignments, conflicts: conflictsOf(room), priority: priorityOf(room)
+        });
         resetReady(room);
         break;
       case 'kick': {
@@ -578,8 +593,11 @@ function handle(ws, msg) {
     case 'assign': {
       if (!isNarrator || storyOf(room).roleIds.indexOf(msg.role) === -1) return;
       if (msg.playerId === null) delete room.assignments[msg.role];
-      else if (poolOf(room).some(p => p.id === msg.playerId)) room.assignments[msg.role] = msg.playerId;
-      else return;
+      else if (poolOf(room).some(p => p.id === msg.playerId)) {
+        const others = rolesHeldBy(room, msg.playerId).filter(r => r !== msg.role);
+        if (!MPRoles.canHold(conflictsOf(room), others, msg.role)) return send(ws, { type: 'error', message: 'That character cannot be played together with one that player already holds.' });
+        room.assignments[msg.role] = msg.playerId;
+      } else return;
       break;
     }
     case 'vote': {

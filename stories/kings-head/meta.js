@@ -20,6 +20,34 @@
     // The narrator holds no secrets of their own, so by default they only narrate.
     narratorPlays: false,
     minorRoles: ['wife', 'drumm'],
+    // Roles one player must never (or should not) hold together; a person holding both would learn secrets they should not have.
+    conflicts: [
+      { roles: ['simon', 'paiva'], level: 'never' },
+      { roles: ['simon', 'jimbo'], level: 'never' },
+      { roles: ['paiva', 'jimbo'], level: 'never' },
+      { roles: ['weston', 'simon'], level: 'never' },
+      { roles: ['weston', 'paiva'], level: 'never' },
+      { roles: ['weston', 'kevin'], level: 'never' },
+      { roles: ['paiva', 'cameron'], level: 'never' },
+      { roles: ['paiva', 'kevin'], level: 'never' },
+      { roles: ['nicole', 'simon'], level: 'never' },
+      { roles: ['nicole', 'paiva'], level: 'never' },
+      { roles: ['paiva', 'liam'], level: 'never' },
+      { roles: ['simon', 'liam'], level: 'never' },
+      { roles: ['kevin', 'simon'], level: 'never' },
+      { roles: ['dan', 'simon'], level: 'never' },
+      { roles: ['dan', 'paiva'], level: 'never' },
+      { roles: ['drumm', 'simon'], level: 'never' },
+      { roles: ['drumm', 'paiva'], level: 'never' },
+      { roles: ['dan', 'drumm'], level: 'avoid' },
+      { roles: ['jimbo', 'wife'], level: 'avoid' },
+      { roles: ['kevin', 'liam'], level: 'avoid' },
+      { roles: ['henue', 'caitlin'], level: 'avoid' },
+      { roles: ['henue', 'abaigh'], level: 'avoid' },
+      { roles: ['nicole', 'caitlin'], level: 'avoid' }
+    ],
+    // Who a human should get first when there are fewer players than characters.
+    rolePriority: ['dan', 'simon', 'paiva', 'weston', 'cameron', 'nicole', 'kevin', 'liam', 'henue', 'caitlin', 'abaigh', 'drumm', 'wife', 'jimbo'],
     // Once Dan is shot, Drumm speaks the lines the questioning gives Dan.
     standIn: { dan: function (d) { return d.flags && d.flags.paiva_shot ? 'drumm' : 'dan'; } },
     tokens: { cop: function (d) { return d.flags && d.flags.paiva_shot ? 'Drumm' : 'Dan'; } },

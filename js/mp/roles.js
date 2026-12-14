@@ -36,20 +36,72 @@
   }
 
   /*
-   * Spread roles over the pool, keeping existing claims. Heavy roles are placed first and always go to the
-   * player with the lightest load, so spoken lines end up roughly even as well as role counts.
-   * Returns { roleId: playerId } for every role it could place; the rest stay with the narrator.
+   * Conflicts are { roles: [a, b], level: 'never' | 'avoid' }. A 'never' pair may not share a player;
+   * an 'avoid' pair is kept apart when possible.
+   */
+  function clashes(conflicts, held, roleId) {
+    var res = { never: false, avoid: false };
+    (conflicts || []).forEach(function (c) {
+      var other = c.roles[0] === roleId ? c.roles[1] : c.roles[1] === roleId ? c.roles[0] : null;
+      if (other === null || held.indexOf(other) === -1) return;
+      if (c.level === 'avoid') res.avoid = true; else res.never = true;
+    });
+    return res;
+  }
+
+  function canHold(conflicts, held, roleId) {
+    return !clashes(conflicts, held, roleId).never;
+  }
+
+  // How many 'avoid' pairs one set of roles contains.
+  function avoidPairs(conflicts, held) {
+    return (conflicts || []).filter(function (c) {
+      return c.level === 'avoid' && held.indexOf(c.roles[0]) !== -1 && held.indexOf(c.roles[1]) !== -1;
+    }).length;
+  }
+
+  // Fewest players that can all hold a share of the roles without breaking a 'never' pair.
+  function minPlayers(roleIds, conflicts) {
+    var total = roleIds.length;
+    function fits(n) {
+      var limit = Math.ceil(total / n);
+      var groups = [];
+      for (var g = 0; g < n; g++) groups.push([]);
+      function place(i) {
+        if (i === total) return true;
+        for (var k = 0; k < n; k++) {
+          if (groups[k].length >= limit || !canHold(conflicts, groups[k], roleIds[i])) continue;
+          groups[k].push(roleIds[i]);
+          if (place(i + 1)) return true;
+          groups[k].pop();
+          if (!groups[k].length) break;
+        }
+        return false;
+      }
+      return place(0);
+    }
+    for (var n = 1; n < total; n++) if (fits(n)) return n;
+    return total;
+  }
+
+  /*
+   * Spread roles over the pool, keeping existing claims. Roles listed in opts.priority are placed first, then the
+   * heaviest; each goes to an eligible player (under the cap, no 'never' clash), preferring no 'avoid' clash and
+   * then the lightest load. Returns { roleId: playerId } for every role it could place; the rest stay with the game.
    */
   function assign(poolPlayers, roles, opts) {
     opts = opts || {};
     var rng = opts.rng || Math.random;
+    var conflicts = opts.conflicts || [];
+    var priority = opts.priority || [];
     var out = {};
     if (!poolPlayers.length) return out;
 
     var limit = cap(roles.length, poolPlayers.length);
     var count = {};
     var load = {};
-    poolPlayers.forEach(function (p) { count[p.id] = 0; load[p.id] = 0; });
+    var held = {};
+    poolPlayers.forEach(function (p) { count[p.id] = 0; load[p.id] = 0; held[p.id] = []; });
 
     var fixed = opts.fixed || {};
     var open = [];
@@ -59,21 +111,29 @@
         out[r.id] = owner;
         count[owner] += 1;
         load[owner] += r.lines || 0;
+        held[owner].push(r.id);
       } else {
         open.push(r);
       }
     });
 
-    shuffle(open, rng).sort(function (a, b) { return (b.lines || 0) - (a.lines || 0); }).forEach(function (r) {
+    function rank(r) { var i = priority.indexOf(r.id); return i === -1 ? priority.length : i; }
+    shuffle(open, rng).sort(function (a, b) {
+      return rank(a) - rank(b) || (b.lines || 0) - (a.lines || 0);
+    }).forEach(function (r) {
       var best = null;
+      var bestAvoid = false;
       shuffle(poolPlayers, rng).forEach(function (p) {
         if (count[p.id] >= limit) return;
-        if (!best || load[p.id] < load[best.id]) best = p;
+        var c = clashes(conflicts, held[p.id], r.id);
+        if (c.never) return;
+        if (!best || (bestAvoid && !c.avoid) || (bestAvoid === c.avoid && load[p.id] < load[best.id])) { best = p; bestAvoid = c.avoid; }
       });
       if (!best) return;
       out[r.id] = best.id;
       count[best.id] += 1;
       load[best.id] += r.lines || 0;
+      held[best.id].push(r.id);
     });
     return out;
   }
@@ -107,7 +167,7 @@
   }
 
   return {
-    assign: assign, pool: pool, cap: cap, owner: owner, beatOwner: beatOwner, runEnd: runEnd, lastTurnStart: lastTurnStart,
+    assign: assign, pool: pool, cap: cap, clashes: clashes, canHold: canHold, avoidPairs: avoidPairs, minPlayers: minPlayers, owner: owner, beatOwner: beatOwner, runEnd: runEnd, lastTurnStart: lastTurnStart,
     mulberry32: mulberry32, shuffle: shuffle
   };
 });
