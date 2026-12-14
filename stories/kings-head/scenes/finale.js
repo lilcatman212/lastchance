@@ -21,16 +21,16 @@
   S.K_finale = {
     place: `The King's Head`,
     text: [
-      `The storm is breaking up over the hills. Grey light is creeping in at the windows, and the room looks smaller and shabbier than it did last night.`,
+      `The storm begins breaking up over the hills. Grey light is creeping in at the windows, and the room looks smaller than it did last night.`,
       `{cop} gathers everyone in front of the bar, and lays out what the night has turned up.`,
-      { t: `The telephone line was dead from a quarter to eight, whatever Simon claimed about being on hold.`, if: { clues: ['C_PHONE'] } },
+      { t: `The telephone line was dead from a quarter to eight, whatever Simon claimed about being on hold doesn't seem to line up.`, if: { clues: ['C_PHONE'] } },
       { t: `The main fuse was reseated by a hand. No storm did that.`, if: { clues: ['C_FUSE'] } },
       { t: `The revolver under the bar has been fired, and Simon's story about it does not match the old robbery report.`, if: function (d) { return anyOf(d, ['C_GUN', 'C_GUN2', 'C_ROBBERY']); } },
-      { t: `Somebody saw Paiva go through to the back passage before the lights failed.`, if: { clues: ['C_PAIVA_OUT'] } },
+      { t: `Somebody saw Paiva go through to the back passage before the lights failed, but Paiva claims to have been fetching a new keg.`, if: { clues: ['C_PAIVA_OUT'] } },
       { t: `Two men were heard at the office door, one gruff, one young and quiet, asking if the old man was still in his corner.`, if: { clues: ['C_VOICES'] } },
-      { t: `A newspaper notice for a noon sailing to New York was ringed in pencil, and it was meant for somebody in this house.`, if: { clues: ['C_SAILING'] } },
-      { t: `A bar rag, stiff with powder, was found in Liam's coat. It came from behind the bar, so somebody put it there.`, if: { clues: ['C_FRAME'] } },
-      { t: `Henue's coat holds pawn tickets and a tailor's final demand. The playboy is penniless, and owes half the room.`, if: { clues: ['C_BROKE'] } },
+      { t: `A newspaper notice for a noon sailing to New York was circled in pencil, and it was meant for somebody in this house.`, if: { clues: ['C_SAILING'] } },
+      { t: `A bar rag, stiff with powder, was found in Liam's coat. Was it truly from behind the bar or is he hiding something?`, if: { clues: ['C_FRAME'] } },
+      { t: `Henue's coat holds pawn tickets and a tailor's final demand. The playboy is penniless, and owes half the room. Was he trying to erase his debts and start over?`, if: { clues: ['C_BROKE'] } },
       { t: `Jimbo carried an old clipping about Arthur Whitmore, and a warning that he knew who was there.`, if: function (d) { return anyOf(d, ['C_PAPER', 'C_ENVELOPE']); } },
       { t: `Simon was seen quarrelling with Arthur Whitmore, and a letter in Arthur's hand says he meant to leave.`, if: function (d) { return anyOf(d, ['C_ARGUMENT', 'C_LETTER']); } },
       `It is not a great deal, or it is exactly enough. Before the road opens and the world comes in, someone has to say a name.`
@@ -67,8 +67,8 @@
     text: [
       `Paiva is on his feet and through the room before anyone can speak. But {cop} has been watching the door since the sailing notice turned up, and a hand closes on his collar before he reaches the street.`,
       { t: `"Not so fast, lad. Where is it you are in such a hurry to go?"`, who: 'dan' },
-      `The coat tears. A flat book, black and heavy, wrapped in oilcloth, falls to the floor, and a ticket for the noon sailing from Cobh flutters after it.`,
-      { t: `"The ledger. Arthur Whitmore's ledger."`, who: 'weston' }
+      `The coat tears. A flat book, black and heavy, wrapped in oilcloth, falls to the floor, and a ticket for the noon sailing from Danbury flutters after it.`,
+      { t: `"Arthur's ledger!"`, who: 'weston' }
     ],
     next: 'K_final_accuse'
   };
@@ -78,8 +78,8 @@
     onEnter: { set: { paiva_escaped: true } },
     text: [
       `Paiva is on his feet and through the room before anyone can speak. The door bangs, and by the time {cop} reaches the street there is nothing but rain and the sound of a man running.`,
-      { t: `"He had the ledger. He had it all along."`, who: 'simon' },
-      `Simon is looking at the empty doorway as if it has taken the floor from under him.`
+      { t: `"That crook! He had the ledger all along."`, who: 'simon' },
+      `Simon is left looking at the empty doorway as if it has taken the floor from under him.`
     ],
     next: 'K_final_accuse'
   };
@@ -141,9 +141,9 @@
     place: `The King's Head`,
     text: [
       { t: `"Simon. One question. What happened to my father?"`, who: 'weston', if: { flags: ['weston_asked_quiet'] } },
-      { t: `"I struck him down, boy. In the cellar, in the autumn of 'fourteen. I thought he was dead and I left him lying there. When I went back, he was gone."`, who: 'simon', if: { flags: ['weston_asked_quiet'] } },
+      { t: `"After finding out my wife and your father were having an affair I couldn't take it. I was so enraged I clubbed him over the head in the cellar, in the autumn of 'fourteen. I thought he was dead so I left him lying there. When I went back, he was gone. You have to understand boy, he turned my life upside down. My wife was no longer my wife and the son I hoped to have was not my son. He was just an extension of my hatred towards your father and my wife. No boy deserves to grow up fatherless. But it was too late before I realized that. All I could do to square the debt was give him a job and a share of the fortune he deserved."`, who: 'simon', if: { flags: ['weston_asked_quiet'] } },
       { t: `"Tell me what you did to my father!"`, who: 'weston', if: { flags: ['weston_demanded'] } },
-      { t: `"I killed him! God forgive me, I killed him!"`, who: 'simon', if: { flags: ['weston_demanded'] } },
+      { t: `"All right, you want the truth? Fine. When I found out my wife and your father were carrying on behind my back, something in me snapped! I went down to that cellar in the autumn of '14 and I clubbed him over the head! I left him lying there for dead. Do you have any idea what he did to me, boy? He tore my whole life apart! My wife was not my wife anymore, and the son I prayed for was not even mine, just a living monument to their betrayal! No boy deserves to grow up without a father, even if it took me years to swallow my pride and see it! By then, all I could do was give him a job and a share of the fortune he deserved!"`, who: 'simon', if: { flags: ['weston_demanded'] } },
       { t: `Weston lets go of the collar and steps back. He has what he came for, or what he feared, and he does not stay to hear any more.`, if: function (d) { return !!(d.flags.weston_asked_quiet || d.flags.weston_demanded); } },
       { t: `Weston looks at Simon for a long moment and then steps out of his way. Whatever he came to ask, he keeps it.`, if: { flags: ['weston_walked'] } }
     ],
@@ -160,10 +160,10 @@
   /* ---------- What happens to Arthur depends on how Weston asked ---------- */
 
   var ARTHUR = [
-    { t: `Simon, broken, has told Weston the whole of it. In the autumn of 1914 he struck Arthur Whitmore down in the cellar and left him for dead, and when he went back at dawn there was a smear on the flags and an open back door.`, if: { flags: ['weston_asked_quiet'] } },
+    { t: `Simon, broken, has told Weston the whole of it. When he uncovered his wife's affair with Arthur Whitmore, and learned the child he hoped for was not truly his, he cornered Whitmore in the cellar in the autumn of 1914, struck him down, and left him for dead. When he returned at dawn, there was nothing left but a smear on the flags and an open back door.`, if: { flags: ['weston_asked_quiet'] } },
     { t: `Kevin's old letter was never a goodbye from a dead man. Arthur had got up, and walked away from all of it.`, if: { flags: ['weston_asked_quiet'] } },
     { t: `A month later a postcard reaches Weston from a harbour town across the sea. It carries no name, and the writing is one he last saw when he was seven years old. Arthur Whitmore is alive.`, if: { flags: ['weston_asked_quiet'] } },
-    { t: `Simon's confession is all that anyone hears: he killed Arthur Whitmore twenty years ago. Weston stops listening there, and never asks whether there is more.`, if: { flags: ['weston_demanded'] } },
+    { t: `Simon's confession is all that anyone hears: he killed Arthur Whitmore twenty years ago after discovering Arthur's affair with his wife. Weston stops listening there, and never asks whether there is more.`, if: { flags: ['weston_demanded'] } },
     { t: `For the rest of his life Weston believes his father was murdered in this house, and that justice, of a kind, came late. Arthur Whitmore is dead, as far as anyone will ever know.`, if: { flags: ['weston_demanded'] } },
     { t: `Weston never says a word about why he came. Whatever he was looking for, he walks out of the King's Head with it, and what became of Arthur Whitmore stays an open question.`, if: { flags: ['weston_walked'] } }
   ];

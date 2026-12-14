@@ -20,10 +20,10 @@
     ],
     text: [
       `The Guards are sent for. Two of them arrive within the half hour, wet to the skin, and the room goes quiet.`,
-      { t: `"Nobody leaves. I wanted to be home before supper, but that does not look likely now."`, who: 'dan' },
+      { t: `"Nobody leaves. I wanted to be home before supper, but that doesn't look likely now."`, who: 'dan' },
       { t: `"The doors are secured, sir. Front and back."`, who: 'drumm' },
       { t: `"Good lad. Nobody touches the body, nobody touches the bar, and nobody talks until I say so. Now, who was sitting with him?"`, who: 'dan' },
-      { t: `"I am. He was my husband for forty years."`, who: 'wife' },
+      { t: `"I was. He was my husband for forty years."`, who: 'wife' },
       { t: `"I am sorry for it, missus. I will find out who did this."`, who: 'dan' },
       { t: `You were a young constable the autumn Arthur Whitmore vanished. You knew he had a son, but never learned the boy's name. You also remember a robbery at this bar in 1927, and the report said plainly that Simon never fired a shot.`, who: 'dan', only: ['dan'] },
       { t: `While Dan speaks you replay the blackout. The lights went out before the first thunder, and came back while it was still rolling. A storm does not switch a fuse off and on again. You are not yet sure whether to say so.`, who: 'drumm', only: ['drumm'] },
@@ -110,7 +110,7 @@
       { t: `"He gave me this this morning. He said to keep it until he asked."`, who: 'wife', if: { flags: ['wife_gave'] } },
       { t: `{cop} slits the envelope and reads aloud: Twenty years is a long time to keep a secret. I know what happened to Arthur. I know who was there. And I know where the evidence is. There are no names.`, if: { flags: ['wife_gave'] } },
       { t: `The widow shakes her head and holds her bag tighter against her chest.`, if: { flags: ['wife_kept'] } },
-      { t: `"Then he knew something, and somebody knew he knew it."`, who: 'dan' }
+      { t: `"Then he knew something, and somebody here knew he knew it."`, who: 'dan' }
     ],
     next: 'K_loop'
   };
@@ -124,7 +124,7 @@
     ownerVisible: true,
     text: [
       `Wedged beside the till is a leather holster nailed under the bar. Dan breaks the revolver open on the counter. Five chambers loaded, and one spent.`,
-      { t: `The barrel has been wiped bright. For a gun that has sat unfired for seven years, it is cleaner than it has any right to be.`, if: { flags: ['simon_wiped_gun'] } },
+      { t: `The barrel has been wiped bright. For a gun that has sat unfired for seven years, it looks cleaner than it ought to be.`, if: { flags: ['simon_wiped_gun'] } },
       { t: `There is a faint smell of fresh powder in the chamber.`, if: { flags: ['simon_returned_gun'] } },
       { t: `"Five and one fired. Do you want to tell me about that, Simon?"`, who: 'dan' },
       { t: `"I fired it once in my life, the night a man cleaned out my till. I never replaced the round."`, who: 'simon' },
@@ -172,7 +172,7 @@
     place: `The bar`,
     owner: 'cameron',
     text: [
-      { t: `"Evening, Guard. Can I get you something? A stout, a joke? I have plenty of both."`, who: 'cameron' },
+      { t: `"Evening, Guard. Can I get you something? A stout or maybe a joke to take your mind off this nonsense? I have plenty of both."`, who: 'cameron' },
       { t: `"Cameron, please. No jokes."`, who: 'dan' },
       { t: `"Where were you when the lights failed?"`, who: 'dan' },
       { t: `"Behind the bar, pouring a stout and telling it a joke. Nobody laughed. Typical."`, who: 'cameron' },
@@ -188,9 +188,9 @@
   S.K_cameron_end = {
     place: `The bar`,
     text: [
-      { t: `"Is that so. And you are only telling me now?"`, who: 'dan', if: { flags: ['cameron_told'] } },
-      { t: `"It slipped my mind. I was busy being funny."`, who: 'cameron', if: { flags: ['cameron_told'] } },
-      { t: `Cameron grins and says nothing more, and {cop} lets him.`, if: { flags: ['cameron_silent'] } }
+      { t: `"Is that so. And you are only telling me this now?"`, who: 'dan', if: { flags: ['cameron_told'] } },
+      { t: `"It slipped my mind. I was too busy being funny."`, who: 'cameron', if: { flags: ['cameron_told'] } },
+      { t: `Cameron grins and says nothing more.`, if: { flags: ['cameron_silent'] } }
     ],
     next: 'K_loop'
   };
@@ -202,8 +202,8 @@
     owner: 'kevin',
     text: [
       { t: `"Kevin, you know this town better than the parish priest. What do you remember of Arthur Whitmore?"`, who: 'dan' },
-      { t: `"I was a boy with a satchel, Guard. But I remember who he spoke to, and who shouted at him."`, who: 'kevin' },
-      { t: `In the autumn of 1912 you carried a letter from Susan to Arthur, and you watched Simon take it from your hand at the bar. In 1914 Arthur gave you a reply for her, and vanished before you could deliver it. It is still sealed in your coat, next to a clipping with a photograph of Arthur outside this very door and Simon in the background. Decide how much {cop} gets.`, who: 'kevin', only: ['kevin'] }
+      { t: `"I was just a boy at the time Arthur was still around, Sir. I don't remember much, but I remember who he spoke to, and who shouted at him."`, who: 'kevin' },
+      { t: `Back in the autumn of 1912, you played postman for Simon's wife, Susan—right up until Simon intercepted her letter out of your hand at the bar. Two years later, Arthur handed you a reply for her and vanished into thin air before you could pass it on. You still carry that sealed envelope in your coat, tucked right beside a newspaper clipping showing Arthur standing outside this very door—with Simon lurking quietly in the background. Decide how much {cop} gets.`, who: 'kevin', only: ['kevin'] }
     ],
     choices: [
       { label: `Hand over Arthur's letter and tell the Guard everything.`, effects: { set: { kevin_gave_letter: true }, clue: ['C_LETTER', 'C_PHOTO', 'C_ARGUMENT'], suspicion: 1, journal: [`Kevin kept Arthur's undelivered letter to Susan, and a photograph of Arthur outside the pub with Simon behind him. Kevin saw Simon confront Arthur in 1912.`] }, next: 'K_kevin_end' },
@@ -216,9 +216,9 @@
   S.K_kevin_end = {
     place: `By the fire`,
     text: [
-      { t: `Kevin takes a sealed letter and a clipping from his coat. The letter, in a confident hand, is addressed to Susan. {cop} opens it and reads: I cannot acknowledge the child and I will not answer for it. I enclose what I can spare. I must leave for a while. Do not look for me. A.`, if: { flags: ['kevin_gave_letter'] } },
-      { t: `The clipping shows Arthur Whitmore outside the King's Head in his good coat. Behind him in the doorway stands a younger Simon.`, if: { flags: ['kevin_gave_letter'] } },
-      { t: `"Simon had Arthur by the lapel outside this door and told him to stay away from his wife. I was ten years old and I have never forgotten it."`, who: 'kevin', if: { flags: ['kevin_told_argument'] } },
+      { t: `From his coat pocket, Kevin draws a sealed letter and a folded clipping. Addressed to Susan, Simon's ex-wife, in a confident, sweeping hand, the envelope finally meets its reader. {cop} slits it open and reads: I cannot acknowledge the child and I will not answer for it. I enclose what I can spare. I must leave for a while. Do not look for me. A. W.`, if: { flags: ['kevin_gave_letter'] } },
+      { t: `The clipping shows Arthur Whitmore outside the King's Head. Behind him in the doorway stands a younger Simon.`, if: { flags: ['kevin_gave_letter'] } },
+      { t: `"Simon had Arthur by the lapel outside this door and told him to stay away from Susan. I was ten years old and I have never forgotten it."`, who: 'kevin', if: { flags: ['kevin_told_argument'] } },
       { t: `Kevin studies his boots and says nothing, and for a moment {cop} lets the silence sit.`, if: { flags: ['kevin_silent2'] } },
       { t: `Behind the bar Simon has gone very still.`, if: { flags: ['kevin_gave_letter'] } }
     ],
@@ -245,9 +245,9 @@
   S.K_weston_end = {
     place: `By the fire`,
     text: [
-      { t: `"I am Arthur Whitmore's son. I was seven when I ran out of that door, and I have wanted to know why for twenty years."`, who: 'weston', if: { flags: ['weston_truth'] } },
+      { t: `"I am Arthur Whitmore's son. I was seven when it all happened. I had to leave out of fear for my own life. I never knew what happened to my father, but I've been searching for answers over the last twenty years."`, who: 'weston', if: { flags: ['weston_truth'] } },
       { t: `"My name is Whitmore. I was seven when I ran out of that door. If someone in this room took my father from me, I mean to see it answered for."`, who: 'weston', if: { flags: ['weston_revenge'] } },
-      { t: `"A traveller, Guard, and nothing more. I looked at the wall because it is a fine wall."`, who: 'weston', if: { flags: ['weston_hidden'] } },
+      { t: `"A traveller, sir, and nothing more. I looked at the wall only to admire its design."`, who: 'weston', if: { flags: ['weston_hidden'] } },
       { t: `A hush falls over the room. Simon puts both hands flat on the bar.`, if: function (d) { return !!(d.flags.weston_truth || d.flags.weston_revenge); } },
       { t: `{cop} repeats it slowly, writes it down, and underlines it twice.`, if: { flags: ['weston_hidden'] } }
     ],
@@ -267,7 +267,7 @@
       { label: `Say you were behind the bar the whole time.`, effects: { set: { simon_bar: true } }, next: 'K_simon_end' },
       { label: `Say you were in the office, still waiting on the telephone.`, effects: { set: { simon_phone: true } }, next: 'K_simon_end' },
       { label: `Demand to know why the landlord is the one being questioned.`, effects: { set: { simon_angry: true } }, next: 'K_simon_end' },
-      { label: `Nudge the Guard towards Liam: he has been fingering a torn newspaper all night.`, effects: { set: { simon_blamed_liam: true } }, next: 'K_simon_end' }
+      { label: `Nudge the Guard towards Liam: he has been fidgeting with a torn newspaper all night.`, effects: { set: { simon_blamed_liam: true } }, next: 'K_simon_end' }
     ],
     // A cornered man looks for somebody else to hold up.
     autoPick: function () { return 3; }
@@ -281,12 +281,12 @@
     ],
     text: [
       { t: `"Behind the bar, pouring. You can ask Cameron."`, who: 'simon', if: { flags: ['simon_bar'] } },
-      { t: `"On the telephone, Guard. Waiting on that wretched distributor. I put it down only when the thunder started."`, who: 'simon', if: { flags: ['simon_phone'] } },
+      { t: `"On the telephone, sir. Waiting on that wretched distributor. I put it down only when the thunder started."`, who: 'simon', if: { flags: ['simon_phone'] } },
       { t: `"The exchange says there was no call, Simon."`, who: 'dan', if: { flags: ['simon_phone'], clues: ['C_PHONE'] } },
       { t: `"Then the exchange has it wrong. I held that receiver the whole time."`, who: 'simon', if: { flags: ['simon_phone'], clues: ['C_PHONE'] } },
       { t: `"I have kept this house for twenty years and never once had the police at my bar. Why is it me you are asking?"`, who: 'simon', if: { flags: ['simon_angry'] } },
       { t: `"Because it is your house, Simon, and a man was shot in it."`, who: 'dan', if: { flags: ['simon_angry'] } },
-      { t: `"Ask the young man in the good coat, Guard. He has been fingering a torn scrap of newsprint all night, and he was near the door when the lights went."`, who: 'simon', if: { flags: ['simon_blamed_liam'] } },
+      { t: `"Ask the young man in the good coat, sir. He has been fidgeting a torn scrap of newsprint all night, and he was near the door when the lights went."`, who: 'simon', if: { flags: ['simon_blamed_liam'] } },
       { t: `"I will ask him in my own time."`, who: 'dan', if: { flags: ['simon_blamed_liam'] } }
     ],
     next: 'K_loop'
@@ -311,7 +311,7 @@
   S.K_money_end = {
     place: `The girls' table`,
     text: [
-      { t: `"A debt, Guard. I repaid it in full. If I had wanted him dead I would have left it unpaid."`, who: 'abaigh', if: { flags: ['abaigh_debt'] } },
+      { t: `"A debt, sir. I repaid it in full. If I had wanted him dead I would have left it unpaid."`, who: 'abaigh', if: { flags: ['abaigh_debt'] } },
       { t: `"No money passed between us. Whatever is in that book is the ramblings of an old man."`, who: 'abaigh', if: { flags: ['abaigh_denied'] } },
       { t: `"Charity, Guard. I am generous by nature. Is it a crime to be generous?"`, who: 'abaigh', if: { flags: ['abaigh_charity'] } },
       { t: `Across the room, Henue lifts his glass in sympathy and says nothing.` }
@@ -338,11 +338,11 @@
   S.K_henue_end = {
     place: `The fireside`,
     text: [
-      { t: `"A final demand from Simon, Guard, for the room upstairs. I am a little behind."`, who: 'henue', if: { flags: ['henue_showed'] } },
+      { t: `"It was a final demand from Simon, sir, for the room upstairs. I am a little behind."`, who: 'henue', if: { flags: ['henue_showed'] } },
       { t: `"A little behind. Jimbo says two hundred pounds, and Simon says more. For a man who buys rounds for the house, you owe a great deal."`, who: 'dan', if: { flags: ['henue_showed'] } },
       { t: `"My affairs are my own, Guard, and I have broken no law tonight."`, who: 'henue', if: { flags: ['henue_refused'] } },
-      { t: `"A quiet word, Officer. I will see you right tomorrow. Shall we say twenty pounds?"`, who: 'henue', if: { flags: ['henue_bribed'] } },
-      { t: `"Tomorrow. You have the look of a man whose tomorrows are all spoken for. Sit down."`, who: 'dan', if: { flags: ['henue_bribed'] } },
+      { t: `"A quiet word, sir. I will see you right tomorrow. Shall we say fifty pounds?"`, who: 'henue', if: { flags: ['henue_bribed'] } },
+      { t: `"Tomorrow? You have the look of a man whose tomorrows are all spoken for. Now sit down."`, who: 'dan', if: { flags: ['henue_bribed'] } },
       `{cop} writes down a name and two sums, and Henue loosens his collar.`
     ],
     next: 'K_loop'
@@ -355,11 +355,11 @@
     owner: 'liam',
     text: [
       { t: `"You, sir. You have had your hand in that coat since I walked through the door."`, who: 'dan' },
-      { t: `"A man is allowed to keep warm, Guard."`, who: 'liam' },
+      { t: `"A man is allowed to keep warm, is he not?"`, who: 'liam' },
       { t: `The ringed notice is the only thing in your pocket worth anything tonight. Hand it over and be a witness, strike a bargain and make a friend, or stir the pot and let the Guards chase somebody else.`, who: 'liam', only: ['liam'] }
     ],
     choices: [
-      { label: `Hand over the notice and say where you bought the paper.`, effects: { set: { liam_gave_notice: true }, clue: ['C_SAILING'], suspicion: 1, journal: [`Liam bought the last paper from Kevin for a penny. A noon sailing from Cobh to New York was ringed in pencil.`] }, next: 'K_liam_end' },
+      { label: `Hand over the notice and say where you bought the paper.`, effects: { set: { liam_gave_notice: true }, clue: ['C_SAILING'], suspicion: 1, journal: [`Liam bought the last paper from Kevin for a penny. A noon sailing from Danbury to New York was ringed in pencil.`] }, next: 'K_liam_end' },
       { label: `Strike a bargain: the notice in return for being sent home.`, effects: { set: { liam_bargained: true } }, next: 'K_liam_end' },
       { label: `Stir the pot: tell the Guard the stranger by the fire has been lying all night.`, effects: { set: { liam_stirred: true }, journal: [`Liam accused Weston of lying all night.`] }, next: 'K_liam_end' }
     ],
@@ -370,11 +370,11 @@
     place: `By the fire`,
     text: [
       `Liam pulls a torn square of newsprint from his pocket and flattens it on the bar.`, 
-      { t: `"Noon tomorrow, Cobh to New York. Somebody ringed it. I only came by it fair."`, who: 'liam', if: { flags: ['liam_gave_notice'] } },
+      { t: `"Noon tomorrow, Danbury to New York. Somebody circled it. I only came by it fair."`, who: 'liam', if: { flags: ['liam_gave_notice'] } },
       { t: `"It was the last paper in town, and the boy had it set aside for somebody. Ask him who."`, who: 'liam', if: { flags: ['liam_gave_notice'] } },
-      { t: `"I have something that might be worth your while, Guard. Let me walk out of here and you shall have it."`, who: 'liam', if: { flags: ['liam_bargained'] } },
+      { t: `"I have something that might be worth your while, sir. Let me walk out of here and you shall have it."`, who: 'liam', if: { flags: ['liam_bargained'] } },
       { t: `"Nobody is going home. Keep your trinkets, and keep your hands where I can see them."`, who: 'dan', if: { flags: ['liam_bargained'] } },
-      { t: `"Him, Guard. The traveller with the stories. He told us he had never been in this pub, and I do not believe a word of it."`, who: 'liam', if: { flags: ['liam_stirred'] } },
+      { t: `"Him, sir. The traveller with the stories. He told us he had never been in this pub, and I do not believe a word of it."`, who: 'liam', if: { flags: ['liam_stirred'] } },
       { t: `"Says the man who bought a newspaper for a penny and is hiding it in his coat."`, who: 'weston', if: { flags: ['liam_stirred'] } },
       { t: `{cop} looks from one to the other and sighs, and writes both names down.` }
     ],
@@ -388,7 +388,7 @@
     owner: 'nicole',
     text: [
       { t: `"Miss, I do not like the colour of you. Have you something to tell me?"`, who: 'dan', if: { notFlags: ['nicole_told_table'] } },
-      { t: `"You said something about voices at the office door. I would hear the whole of it, from the start."`, who: 'dan', if: { flags: ['nicole_told_table'] } },
+      { t: `"You said something about voices at the office door. Tell me what you heard."`, who: 'dan', if: { flags: ['nicole_told_table'] } },
       { t: `One voice was gruff and tired. The other was younger, and quieter, and you almost knew it. You did not say that part to anybody. If you say it now, a lot of people in this room will hate you for it.`, who: 'nicole', only: ['nicole'] }
     ],
     choices: [
@@ -403,9 +403,9 @@
     place: `The girls' table`,
     text: [
       { t: `"A man, gruff and tired, and another, younger and quiet. They asked if the old man was still in his corner."`, who: 'nicole', if: { flags: ['nicole_detailed'] } },
-      { t: `"Two men. Somebody in this house."`, who: 'dan', if: { flags: ['nicole_detailed'] } },
+      { t: `"Two men. It must be someone in this house then."`, who: 'dan', if: { flags: ['nicole_detailed'] } },
       { t: `"Two voices. That is all I know."`, who: 'nicole', if: { flags: ['nicole_vague'] } },
-      { t: `"It was the wind. I am sorry. I frightened myself."`, who: 'nicole', if: { flags: ['nicole_retracted'] } },
+      { t: `"It must've been the wind. I am sorry. I frightened myself."`, who: 'nicole', if: { flags: ['nicole_retracted'] } },
       { t: `"Hm. The wind does not usually ask about old men."`, who: 'dan', if: { flags: ['nicole_retracted'] } }
     ],
     next: 'K_loop'
@@ -433,7 +433,7 @@
     text: [
       { t: `"He told me yesterday he would have it out with somebody. He would not say who, but he looked at the bar when he said it."`, who: 'caitlin', if: { flags: ['caitlin_told'] } },
       { t: `"The bar. That is a short list."`, who: 'dan', if: { flags: ['caitlin_told'] } },
-      { t: `"He told me nothing, Guard. We nodded, and that was all."`, who: 'caitlin', if: { flags: ['caitlin_silent'] } },
+      { t: `"He told me nothing, sir. We nodded, and that was all."`, who: 'caitlin', if: { flags: ['caitlin_silent'] } },
       { t: `{cop} watches her for a while, and Caitlin does not look away.`, if: { flags: ['caitlin_silent'] } }
     ],
     next: 'K_x_caitlin2'
@@ -444,7 +444,7 @@
     owner: 'caitlin',
     text: [
       { t: `"One more thing, miss. You said Henue was too handsome to be allowed. Have you known him long?"`, who: 'dan' },
-      { t: `Thursday afternoons for two months, and last week sixty pounds from Evan's tin, which Henue swore to return by Saturday. Say so, and your friends will look at you differently. Deny it, and you are lying to a Guard.`, who: 'caitlin', only: ['caitlin'] }
+      { t: `Two months of secret Thursday afternoons, capped off by sixty pounds borrowed from Evan's tin last week—money Henue promised to return by Saturday. Own up to it, and every friend in the room rewrites their opinion of you. Deny it, and you are lying directly to a Guard.`, who: 'caitlin', only: ['caitlin'] }
     ],
     choices: [
       { label: `Say you hardly know him.`, effects: { set: { caitlin_denied_henue: true } }, next: 'K_caitlin2_end' },
@@ -459,11 +459,11 @@
     text: [
       { t: `"Hardly at all, Guard. He is a man one admires from a distance."`, who: 'caitlin', if: { flags: ['caitlin_denied_henue'] } },
       { t: `"You were not admiring from a distance earlier. You were practically eating him with your eyes."`, who: 'nicole', if: { flags: ['caitlin_denied_henue'] } },
-      { t: `"Thursdays, for two months. And I lent him sixty pounds from Evan's tin. He swore I would have it back by Saturday."`, who: 'caitlin', if: { flags: ['caitlin_admitted'] } },
-      { t: `"Caitlin! That tin was for the children."`, who: 'nicole', if: { flags: ['caitlin_admitted'] } },
+      { t: `"Every Thursday for two months, Henue and I met down by the quarry, and every single time I let myself be talked into loaning him money I had no business promising in the first place."`, who: 'caitlin', if: { flags: ['caitlin_admitted'] } },
+      { t: `"Caitlin! That tin was for the children. How could you?"`, who: 'nicole', if: { flags: ['caitlin_admitted'] } },
       { t: `"Sixty? He took a hundred from me in the autumn for an investment, and I have not seen a penny of it. He is bleeding us all dry, and he looks so well on it."`, who: 'abaigh', if: { flags: ['caitlin_admitted'] } },
-      { t: `"Then the gentleman who buys the rounds has been living on all of you."`, who: 'dan', if: { flags: ['caitlin_admitted'] } },
-      { t: `"A woman may admire a man without a Guard writing it in his book."`, who: 'caitlin', if: { flags: ['caitlin_deflected'] } },
+      { t: `"It appears he has played the lot of you for fools. I wish I could say I was surprised, but honestly, if you took away his talent for swindling the man would practically cease to exist."`, who: 'dan', if: { flags: ['caitlin_admitted'] } },
+      { t: `"A woman may admire a man without an officer writing it in his book."`, who: 'caitlin', if: { flags: ['caitlin_deflected'] } },
       { t: `"She may. And she may be asked why she minds."`, who: 'dan', if: { flags: ['caitlin_deflected'] } },
       { t: `Nicole will not look at her. For the first time tonight there is a gap on the bench between the three friends.`, if: function (d) { return !!(d.flags.caitlin_denied_henue || d.flags.caitlin_admitted); } }
     ],
@@ -477,7 +477,7 @@
     owner: 'wife',
     text: [
       { t: `"Missus, I am sorry to ask it. Was he afraid of anybody?"`, who: 'dan' },
-      { t: `Two nights ago Jimbo came home sober as a judge and told you they thought he was drunk, but he had heard every word. He would not say whose. You told him to go to bed.`, who: 'wife', only: ['wife'] }
+      { t: `Two nights ago Jimbo came home and told you he overheard two men conspiring against him. They thought he was drunk, but he had heard every word. Before he could say whose voices he heard, you told him to go to bed.`, who: 'wife', only: ['wife'] }
     ],
     choices: [
       { label: `Tell the Guard what Jimbo said two nights ago.`, effects: { set: { wife_told_nights: true }, clue: ['C_OVERHEARD'], suspicion: 1, journal: [`Two nights ago Jimbo told his wife they thought he was drunk, but he had heard every word of something shady.`] }, next: 'K_wife_end' },
@@ -489,11 +489,11 @@
   S.K_wife_end = {
     place: `The corner seat`,
     text: [
-      { t: `"Two nights ago he said they thought he was drunk, but he heard every word. He would not tell me whose."`, who: 'wife', if: { flags: ['wife_told_nights'] } },
+      { t: `"Two nights ago he said they thought he was drunk, but he heard every word. He would not tell me whose voices he heard."`, who: 'wife', if: { flags: ['wife_told_nights'] } },
       { t: `"Every word of what, missus?"`, who: 'dan', if: { flags: ['wife_told_nights'] } },
       { t: `"Only that it was shady business, and that it began a long time ago."`, who: 'wife', if: { flags: ['wife_told_nights'] } },
-      { t: `"He saw plots in everything, Guard. Forty years I told him he was making ghosts."`, who: 'wife', if: { flags: ['wife_dismissed'] } },
-      { t: `"And tonight he was right," says {cop} quietly, and the widow turns her face away.`, if: { flags: ['wife_dismissed'] } }
+      { t: `"He saw plots in everything, sir. For forty years I told him he was inventing ghosts where none existed."`, who: 'wife', if: { flags: ['wife_dismissed'] } },
+      { t: `Yet by the end of the night, the only ghost remaining was the one Julie herself would be left to live with.`, if: { flags: ['wife_dismissed'] } }
     ],
     next: 'K_loop'
   };
@@ -517,7 +517,7 @@
   S.K_paiva_end = {
     place: `Behind the bar`,
     text: [
-      { t: `"A keg, sir. The new one was not going to tap itself. I was back before the dark."`, who: 'paiva', if: { flags: ['paiva_keg'] } },
+      { t: `"The new one was not going to tap itself. I was back before the dark."`, who: 'paiva', if: { flags: ['paiva_keg'] } },
       { t: `"In the passage, sir. I saw nobody. I heard the thunder and that was all."`, who: 'paiva', if: { flags: ['paiva_passage'] } },
       { t: `"I could not tell you the minute, sir. I was tired, and thinking of my bed."`, who: 'paiva', if: { flags: ['paiva_vague'] } },
       { t: `"And the fuse board is in that passage, Paiva. You did not touch it?"`, who: 'dan', if: { flags: ['paiva_passage'], clues: ['C_FUSE'] } },
@@ -535,8 +535,8 @@
     text: [
       `Dan snaps his notebook shut and gathers the room with a look.`,
       { t: `"Right. I want every one of you to stay exactly where you are, and I want to know who among you was not in this room when the first light failed."`, who: 'dan' },
-      `The thunder breaks overhead before he can say more, and this time the whole street goes dark with it. This is the storm, and nobody planned it.`,
-      { t: `In the dark, with the thunder rolling, nobody can see your hands. The revolver is where Simon always keeps it, an arm's length away. Dan is three paces from you. The door is twenty paces off. Decide.`, who: 'paiva', only: ['paiva'] }
+      `The thunder breaks overhead before he can say more, and this time the whole street goes dark with it. This is the storm nobody planned for, or at least that's what someone wants you to think.`,
+      { t: `In the dark, with the thunder rolling, nobody can see your hands. The revolver is where Simon always keeps it, an arm's length away. Dan is three paces from you. The door is twenty paces off. Decide. Shoot dan or risk getting caught.`, who: 'paiva', only: ['paiva'] }
     ],
     choices: [
       { label: `Draw the revolver and shoot Dan.`, effects: { set: { paiva_shot: true } }, next: 'K_dan_down' },
@@ -552,11 +552,11 @@
     place: `The King's Head`,
     onEnter: [{ lead: 'drumm', journal: [`Dan was shot dead in a second blackout. Drumm is the only Guard left.`] }],
     text: [
-      `A crack, louder than the thunder. Somebody screams. When the lights come back, Dan is on the floor beside the bar, and he will not get up again.`,
-      { t: `"Sir? Dan? Oh God. Nobody move! Nobody move, do you hear me?"`, who: 'drumm' },
-      `Drumm is twenty-four years old and has been on the force for six weeks. He is the only Guard in the room now, and every face has turned to him.`,
-      { t: `Your hands are shaking. Dan always said, facts first. So start with what you know. The lights failed before the thunder tonight, and it was not the storm that pulled that fuse.`, who: 'drumm', only: ['drumm'] },
-      { t: `Dan is dead and you did not mean him to be. Your hands are steady, and that frightens you more than the shot did. The revolver is already back where Simon keeps it.`, who: 'paiva', only: ['paiva'], if: { flags: ['paiva_shot'] } }
+      `A crack, louder than the thunder. Somebody screams. When the lights come back, Dan's body lies lifeless on the ground.`,
+      { t: `"Dan? Dan? Oh God. Nobody move! Nobody move, do you hear me?"`, who: 'drumm' },
+      `Drumm is twenty-four years old and has been on the force for six weeks. He is the only Guard in the room now, and every face has turned to him. He begins to question whether he can trust the people around him.`,
+      { t: `Dan always said, facts first. So start with what you know. The lights failed before the thunder tonight, and it was not the storm that pulled that fuse.`, who: 'drumm', only: ['drumm'] },
+      { t: `Dan is dead and his blood is on your hands. Your hands are steady, and that frightens you more than the shot did. The revolver is already back where Simon keeps it.`, who: 'paiva', only: ['paiva'], if: { flags: ['paiva_shot'] } }
     ],
     next: 'K_drumm_lead'
   };
@@ -566,7 +566,7 @@
     onEnter: { setActions: 3 },
     text: [
       { t: `"That fuse was put back by a hand, not tripped by a storm. Somebody in this room went to that passage tonight."`, who: 'drumm' },
-      { t: `"Nobody is leaving. I will find out who did this, if it takes until morning."`, who: 'drumm' }
+      { t: `"Nobody is leaving. I will find out who did this, even if it takes until morning."`, who: 'drumm' }
     ],
     next: 'K_drumm_command'
   };
@@ -577,7 +577,7 @@
     place: `The King's Head`,
     owner: 'drumm',
     text: [
-      `Nobody speaks. Dan's cap lies upside down by the bar. Outside the storm is easing, and the nearest barracks is a mile off in the dark.`,
+      `Nobody speaks. Dan's cap lies upside down next to his body. Outside the storm is easing, and the nearest barracks is a mile off in the dark.`,
       { t: `You are the only Guard in the room and every face is on you. You can lock the room down and be hard, send somebody running for help and wait, or admit you are out of your depth and ask the people in front of you to help. Whatever you choose, they will remember how you started.`, who: 'drumm', only: ['drumm'] }
     ],
     choices: [
@@ -596,13 +596,13 @@
       { if: function (d) { return !!(d.flags.drumm_asked_help && d.flags.nicole_retracted); }, set: { nicole_detailed: true }, clue: ['C_VOICES'], journal: [`Nicole took back her retraction: two men at the office door, one gruff, one young and quiet.`] }
     ],
     text: [
-      { t: `"Nobody leaves. Not you, not you, and not you. I will have the truth of this before the road opens."`, who: 'drumm', if: { flags: ['drumm_firm'] } },
-      { t: `The room goes very quiet. Nobody has ever seen the new lad so hard, and Simon wipes his palms on his apron.`, if: { flags: ['drumm_firm'] } },
-      { t: `"Kevin, run to the barracks and tell them a Guard is dead. Tell them to come at once."`, who: 'drumm', if: { flags: ['drumm_sent_help'] } },
-      { t: `Kevin goes out into the rain at a run, and the door bangs shut behind him.`, if: { flags: ['drumm_sent_help'] } },
-      { t: `"I am not Dan. I do not know what he would do. But a man is dead, and I think some of you know more than you have said. Please, help me."`, who: 'drumm', if: { flags: ['drumm_asked_help'] } },
+      { t: `"Nobody leaves. Not you, not you, and certainly not you. I will have the truth of this before the road opens."`, who: 'drumm', if: { flags: ['drumm_firm'] } },
+      { t: `The room goes very quiet.`, if: { flags: ['drumm_firm'] } },
+      { t: `"Kevin, run to the barracks and tell them an officer is dead. Tell them to come at once."`, who: 'drumm', if: { flags: ['drumm_sent_help'] } },
+      { t: `Kevin runs out into the rain, and the door bangs shut behind him.`, if: { flags: ['drumm_sent_help'] } },
+      { t: `"Listen up. I am not Dan. I do not know what he would do. But two men are dead, and I think some of you know more than you have said."`, who: 'drumm', if: { flags: ['drumm_asked_help'] } },
       { t: `Nicole goes pale and looks at her hands. Cameron stops smiling for the first time all night.`, if: function (d) { return !!(d.flags.drumm_asked_help && (d.flags.cameron_silent || d.flags.nicole_retracted)); } },
-      { t: `"There were two of them at the office door, Guard. I said it was the wind. It was not the wind."`, who: 'nicole', if: function (d) { return !!(d.flags.drumm_asked_help && d.flags.nicole_retracted); } },
+      { t: `"There were two of them at the office door, sir. I said it was the wind. It was not the wind."`, who: 'nicole', if: function (d) { return !!(d.flags.drumm_asked_help && d.flags.nicole_retracted); } },
       { t: `"Paiva went through to the back before the lights failed. I should have said before."`, who: 'cameron', if: function (d) { return !!(d.flags.drumm_asked_help && d.flags.cameron_silent); } }
     ],
     next: 'K_loop'
@@ -626,7 +626,7 @@
       `Drumm crosses to the bar with his heart in his throat. The revolver sits in its holster beside the till. He breaks it open: four loaded, two spent.`,
       { t: `Whoever fired it last has wiped it clean, and the smell of powder is fresh.`, if: { flags: ['simon_wiped_gun'] } },
       { t: `"Two spent. One for Jimbo, and one for Dan."`, who: 'drumm' },
-      { t: `"I fired nothing tonight, Guard. Nothing at all. Anyone could have reached that holster in the dark."`, who: 'simon' },
+      { t: `"I fired nothing tonight, sir. Nothing at all. Anyone could have reached that holster in the dark."`, who: 'simon' },
       { t: `He is right, and that is the trouble. Take the gun away, or leave it where it is and see who looks at it.`, who: 'drumm', only: ['drumm'] }
     ],
     choices: [
@@ -639,7 +639,7 @@
     place: `Behind the bar`,
     text: [
       `Drumm wraps the revolver in his handkerchief and pushes it deep into his coat. Nobody breathes.`,
-      { t: `Drumm folds his arms and watches the bar. Paiva does not look at the holster once, and Simon looks at nothing else.`, if: { flags: ['drumm_watched_gun'] } }
+      { t: `Drumm folds his arms and watches the bar. He doesn't see anyone eye the holster as he had hoped they would.`, if: { flags: ['drumm_watched_gun'] } }
     ],
     next: 'K_loop'
   };
@@ -648,8 +648,8 @@
     place: `Beside the bar`,
     onEnter: { clue: ['C_ROBBERY'], journal: [`Dan's notebook: the 1927 robbery report says Simon never fired his revolver. Whitmore had a son, name unknown, about seven when he vanished.`] },
     text: [
-      `Drumm kneels by Dan and, with a silent apology, opens the notebook he will never read from again.`,
-      `The last pages are in Dan's careful hand. Simon, 1927 robbery: never fired. Ask why one chamber is spent. Below it: Whitmore had a son, name unknown, about seven when he vanished.`,
+      `Drumm kneels by Dan and, with a silent apology, opens the notebook Dan will never read from again.`,
+      `The last pages show a detailed scribble. Simon, 1927 robbery: never fired. Ask why one chamber is spent. Below it: Whitmore had a son, name unknown, about seven when he vanished.`,
       { t: `"He knew. Dan knew there was something wrong with that gun before any of us."`, who: 'drumm' }
     ],
     next: 'K_loop'
@@ -715,8 +715,8 @@
       { t: `Kevin takes a sealed letter and a clipping from his coat and puts them into the Guard's hand.`, if: function (d) { return !!(d.flags.henue_reward && d.flags.kevin_silent2); } },
       { t: `"Now that you put it that way, I do recall Paiva going through to the back before the lights failed."`, who: 'cameron', if: function (d) { return !!(d.flags.henue_reward && d.flags.cameron_silent); } },
       { t: `"A word, Officer, in private. There is twenty pounds in it for a man who can see me home."`, who: 'henue', if: { flags: ['henue_bribed_cop'] } },
-      { t: `"Twenty pounds will buy you a night in the cells, sir. Sit down."`, who: 'dan', if: { flags: ['henue_bribed_cop'] } },
-      { t: `Henue sits back down and, for once in his life, says nothing, and the room is a little unnerved by it.`, if: { flags: ['henue_quiet'] } }
+      { t: `"Twenty pounds will buy you a night in the cells. Now sit down."`, who: 'dan', if: { flags: ['henue_bribed_cop'] } },
+      { t: `Henue sits back down and, for once in his life, says nothing. The room is a little unnerved by it.`, if: { flags: ['henue_quiet'] } }
     ],
     next: 'K_loop'
   };
@@ -728,7 +728,7 @@
     text: [
       `The thunder rolls on and the dark holds. Then the lights come back, and nothing has happened.`,
       { t: `Your hands are cold. The revolver is where it was, and you did not reach for it. It is not over, but for now it has not begun.`, who: 'paiva', only: ['paiva'] },
-      { t: `"Where was I."`, who: 'dan' }
+      { t: `"Where was I? Ah yes, I remember now."`, who: 'dan' }
     ],
     next: 'K_drumm_notice'
   };
@@ -740,7 +740,7 @@
       { t: `"Sir, may I ask something?"`, who: 'drumm' },
       { t: `"Go on, lad."`, who: 'dan' },
       { t: `"Tonight the lights failed before the thunder, and came back in the middle of it. A storm cuts the power, sir. Does it switch it on again at once?"`, who: 'drumm' },
-      `Dan frowns. For the first time tonight he looks at the door to the back passage instead of at the room.`,
+      `Dan ponders. For the first time tonight he looks at the door to the back passage instead of at the room.`,
       { t: `"Who among you went through that door tonight?"`, who: 'dan' }
     ],
     next: 'K_back_to_dan'
@@ -758,7 +758,7 @@
     owner: 'simon',
     text: [
       `{cop} has the whole room's attention, and nobody is looking at the coats on the pegs by the door.`,
-      { t: `The powder-stained rag you wiped the gun with is still in your apron. A frightened man could make a stranger look guilty. Liam, with his torn notice and his good coat, would do very well.`, who: 'simon', only: ['simon'] }
+      { t: `You still have the powder-stained rag from the gun sitting right there in your apron. Fortunately, all you need is a stranger who looks the part. Liam—carrying a torn notice and wearing a coat far too fine for his pocket—is practically begging to be framed.`, who: 'simon', only: ['simon'] }
     ],
     choices: [
       { label: `Slip the powder-stained bar rag into Liam's coat by the door.`, effects: { set: { simon_framed_liam: true } }, next: 'K_loop' },
@@ -778,7 +778,7 @@
       `The best-cut coat in the room is Henue's. In its pockets are three pawn tickets, a tailor's final demand, and eleven shillings.`,
       { t: `"A fine coat with a pawnbroker's pockets. He has been buying those rounds on borrowed money."`, who: 'dan' },
       { t: `In the pocket of Liam's good coat is a rag, stiff with oil and smelling of powder.`, if: { flags: ['simon_framed_liam'] } },
-      { t: `"A rag smelling of powder, in a customer's coat. That wants explaining."`, who: 'dan', if: { flags: ['simon_framed_liam'] } }
+      { t: `"A rag smelling of powder, in a customer's coat. That needs explaining."`, who: 'dan', if: { flags: ['simon_framed_liam'] } }
     ],
     next: 'K_coats_route'
   };
@@ -808,11 +808,11 @@
   S.K_rag_end = {
     place: `By the door`,
     text: [
-      { t: `"Somebody put it there, Guard. Somebody who can reach behind that bar without being noticed."`, who: 'liam', if: { flags: ['liam_said_planted'] } },
-      { t: `"That is a thing a guilty man would say. It is also a thing an innocent man would say."`, who: 'dan', if: { flags: ['liam_said_planted'] } },
-      { t: `"You can take your rag and your notebook and the pair of you can go and hang!"`, who: 'liam', if: { flags: ['liam_raged'] } },
+      { t: `"Somebody put it there, sir. Somebody who can reach behind that bar without being noticed."`, who: 'liam', if: { flags: ['liam_said_planted'] } },
+      { t: `"Sounds like something a guilty man would say. It's also a thing an innocent man would say."`, who: 'dan', if: { flags: ['liam_said_planted'] } },
+      { t: `"You can take your rag and your notebook and the pair of you can go jump in a dry lake!"`, who: 'liam', if: { flags: ['liam_raged'] } },
       { t: `"Temper, lad. It does you no favours."`, who: 'dan', if: { flags: ['liam_raged'] } },
-      { t: `"Everything I own, Guard. A torn bit of newsprint, and nothing else."`, who: 'liam', if: { flags: ['liam_turned_out'] } },
+      { t: `"Everything I own, sir. A torn bit of newsprint, and nothing else."`, who: 'liam', if: { flags: ['liam_turned_out'] } },
       `{cop} looks from Liam to the bar, and for a long moment does not write anything down.`
     ],
     next: 'K_loop'

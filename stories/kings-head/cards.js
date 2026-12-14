@@ -34,7 +34,7 @@
       fears: 'Being made to speak before she is ready.',
       ties: ['Abaigh and Nicole: closest friends'],
       tips: ['Say less than you know.'],
-      secret: 'You know Jimbo meant to confront somebody tonight, and you have been seeing Henue on Thursdays and lent him sixty pounds from Evan\'s tin.'
+      secret: 'You know Jimbo meant to confront somebody tonight, and you have been secretly seeing Henue on Thursdays and lent him sixty pounds from your husband\'s tin.'
     },
     cameron: {
       face: face, title: 'The bartender who cannot take anything seriously.',
@@ -74,7 +74,7 @@
       fears: 'Being stopped before he reaches the boat.',
       ties: ['Simon: his employer and his partner in this', 'Cameron: the other bartender'],
       tips: ['Stay quiet. Your impatience is your cover.'],
-      secret: 'You are Arthur Whitmore\'s son. You and Simon have been planning to silence Jimbo, but you mean to take the whole ledger and leave Simon with nothing.'
+      secret: 'You and Simon have been planning to silence Jimbo, but you mean to take the whole ledger, leave Simon with nothing, and take the earliest ship tomorrow morning.'
     },
     kevin: {
       face: face, title: 'He knows everyone and everyone knows him.',
@@ -84,7 +84,7 @@
       fears: 'Saying the one thing that unlocks the past.',
       ties: ['Jimbo: an old regular', 'Simon: saw him with Arthur in 1914'],
       tips: ['Let people underestimate you.'],
-      secret: 'As a boy you carried Susan\'s letter to Arthur in 1912, and you still hold Arthur\'s undelivered reply.'
+      secret: 'As a boy you carried Susan\'s letter to Arthur in 1912, and you still hold Arthur\'s undelivered reply. Susan is Simon\'s wife.'
     },
     dan: {
       face: face, title: 'Wants the facts and his supper.',
@@ -144,7 +144,7 @@
       fears: 'The old suspicion returning.',
       ties: ['Paiva: bartender, and more than that', 'Jimbo: the man who knows too much'],
       tips: ['Complain about the distributor to explain why you are distracted.'],
-      secret: 'You took the ledger from Arthur\'s desk after he vanished, you believe you killed him, and you and Paiva have decided Jimbo must be silenced, and you are ready to put it on somebody else.'
+      secret: 'You discovered Arthur and your wife were having an affair, so you attacked Arthur in a fit of rage. Your wife raised Paiva, but you kicked her out after discovering the affair. You employ Paiva to make yourself feel like a good man. You took the ledger from Arthur\'s desk after he vanished, you believe you killed him, and you and Paiva have decided Jimbo must be silenced. You are ready to put it on somebody else.'
     }
   };
 })();

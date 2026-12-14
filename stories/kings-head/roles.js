@@ -6,7 +6,7 @@
     {
       "id": "dan",
       "name": "Dan",
-      "lines": 52,
+      "lines": 51,
       "minor": false
     },
     {
@@ -16,20 +16,38 @@
       "minor": true
     },
     {
-      "id": "liam",
-      "name": "Liam",
-      "lines": 16,
-      "minor": false
-    },
-    {
       "id": "simon",
       "name": "Simon",
       "lines": 15,
       "minor": false
     },
     {
+      "id": "henue",
+      "name": "Henue",
+      "lines": 12,
+      "minor": false
+    },
+    {
+      "id": "liam",
+      "name": "Liam",
+      "lines": 12,
+      "minor": false
+    },
+    {
+      "id": "nicole",
+      "name": "Nicole",
+      "lines": 11,
+      "minor": false
+    },
+    {
       "id": "caitlin",
       "name": "Caitlin",
+      "lines": 11,
+      "minor": false
+    },
+    {
+      "id": "cameron",
+      "name": "Cameron",
       "lines": 11,
       "minor": false
     },
@@ -40,28 +58,16 @@
       "minor": false
     },
     {
-      "id": "nicole",
-      "name": "Nicole",
+      "id": "wife",
+      "name": "Julie",
       "lines": 10,
-      "minor": false
-    },
-    {
-      "id": "cameron",
-      "name": "Cameron",
-      "lines": 10,
-      "minor": false
+      "minor": true
     },
     {
       "id": "abaigh",
       "name": "Abaigh",
       "lines": 9,
       "minor": false
-    },
-    {
-      "id": "wife",
-      "name": "Julie",
-      "lines": 9,
-      "minor": true
     },
     {
       "id": "kevin",
@@ -76,15 +82,9 @@
       "minor": false
     },
     {
-      "id": "henue",
-      "name": "Henue",
-      "lines": 8,
-      "minor": false
-    },
-    {
       "id": "jimbo",
       "name": "Jimbo",
-      "lines": 3,
+      "lines": 4,
       "minor": false
     }
   ];
