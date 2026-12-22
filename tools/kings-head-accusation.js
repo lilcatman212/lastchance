@@ -82,6 +82,6 @@ run(h => {
   if (h.id === 'ACC_vote') return [rec(B, ['agree'])];
 });
 Engine.choose(held.choices.find(c => c.action === 'retry'));
-const reset = held.id === 'ACC_choice' && !State.data.flags.acc_pick && !State.data.flags.acc_vote_0 && State.data.lead === undefined;
+const reset = held.id === 'ACC_choice' && !State.data.flags.priv_acc_pick && !State.data.flags.priv_acc_vote_0 && State.data.lead === undefined;
 console.log((reset ? 'PASS' : 'FAIL') + ' retry returns to ACC_choice with a clean slate (' + held.id + ')');
 if (!reset) process.exitCode = 1;

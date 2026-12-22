@@ -19,4 +19,25 @@
     weston: { name: 'Weston', age: 27, role: 'Well-travelled stranger.', summary: 'Has been everywhere in the world, he says, except this pub.', defaultMood: 'courteous' },
     simon: { name: 'Simon', age: 44, role: 'Owner of the King\'s Head.', summary: 'Has lived above the bar for twenty years and never had trouble with the locals.', defaultMood: 'harassed' }
   };
+
+  // Spoiler-safe lines for the Who's who guide: `who` is the one-line label, `intro` what any guest could tell you.
+  var PUBLIC = {
+    simon: ['Owns the King\'s Head', 'Has run the pub for twenty years and lives upstairs.'],
+    paiva: ['Works behind the bar', 'Quiet and dependable, and keen to get home after the shift.'],
+    cameron: ['Works behind the bar', 'Quick with a joke and a pint.'],
+    weston: ['A visitor to the pub', 'A well-travelled stranger passing through tonight.'],
+    kevin: ['Sells newspapers on the corner', 'Knows everyone in the street, and everyone knows him.'],
+    jimbo: ['A regular for decades', 'Has drunk in the King\'s Head longer than most can remember.'],
+    wife: ['Jimbo\'s wife', 'Warm and welcoming, and the only one who can keep Jimbo in check.'],
+    abaigh: ['Out with friends', 'Generous and theatrical, always the loudest voice at the table.'],
+    nicole: ['Out with friends', 'Curious about everything and startled by most of it.'],
+    caitlin: ['Out with friends', 'Direct and hard to charm, loyal to those she trusts.'],
+    henue: ['A well-dressed guest', 'Cheerful, generous with his company, and fond of a big entrance.'],
+    liam: ['A familiar face', 'Known around the street, for better and worse.'],
+    dan: ['Garda constable', 'Wants the facts, and wants to be home before supper.'],
+    drumm: ['Garda constable', 'Young and new to the force, eager to prove himself.']
+  };
+  Object.keys(PUBLIC).forEach(function (id) {
+    if (G.characters[id]) { G.characters[id].who = PUBLIC[id][0]; G.characters[id].intro = PUBLIC[id][1]; }
+  });
 })();

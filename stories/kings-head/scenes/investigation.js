@@ -72,6 +72,30 @@
     ]
   };
 
+  // How each lead reads on the hub: where it is grouped, its name, and a short note. Keyed by the flag that marks it used.
+  var LEADS = {
+    x_body: ['Search', 'Examine Jimbo', 'His seat in the corner'],
+    x_bar: ['Search', 'Look at the revolver', 'Under the bar'],
+    x_office: ['Search', 'Office and back passage'],
+    x_coats: ['Search', 'Search the coats', 'By the door'],
+    x_notebook: ['Search', 'Dan\'s coat and notebook'],
+    x_cameron: ['Question', 'Cameron'], x_kevin: ['Question', 'Kevin'], x_weston: ['Question', 'Weston'],
+    x_simon: ['Question', 'Simon'], x_money: ['Question', 'Abaigh'], x_henue: ['Question', 'Henue'],
+    x_liam: ['Question', 'Liam'], x_nicole: ['Question', 'Nicole'], x_caitlin: ['Question', 'Caitlin'],
+    x_wife: ['Question', 'Julie'], x_paiva: ['Question', 'Paiva'],
+    x_drummq: ['Question', 'Ask who went through the back passage', 'The whole room']
+  };
+
+  S.K_hub.hub = { title: 'Choose a lead', groups: ['Search', 'Question'] };
+  S.K_hub.choices.forEach(function (c) {
+    var key = Object.keys((c.effects && c.effects.set) || {}).filter(function (k) { return LEADS[k]; })[0];
+    var m = LEADS[key];
+    c.lead = key;
+    c.group = m[0];
+    c.title = m[1];
+    c.sub = m[2] || '';
+  });
+
   /* ---------- Jimbo ---------- */
 
   S.K_x_body = {

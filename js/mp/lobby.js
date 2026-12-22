@@ -73,11 +73,12 @@
     var warned = Story.acknowledged(room.storyId);
     n.go.disabled = room.players.length < 2 || !warned;
     n.go.setAttribute('aria-pressed', n.ready ? 'true' : 'false');
-    n.go.setAttribute('aria-label', n.ready ? 'Ready. Tap to undo' : 'Tap when you are ready');
-    n.cap.textContent = n.ready ? 'Ready' : 'Not ready';
+    n.go.setAttribute('aria-label', n.ready ? 'You are ready. Tap to undo' : 'I am ready');
+    n.cap.textContent = n.ready ? 'Undo ready' : 'I\u2019m ready';
     n.status.textContent = !warned ? 'Read the content warning first'
       : room.players.length < 2 ? 'Waiting for more players\u2026'
-      : readyCount === room.players.length ? 'Everyone is ready. Starting\u2026' : readyCount + ' of ' + room.players.length + ' ready';
+      : readyCount === room.players.length ? 'Everyone is ready. Starting\u2026'
+      : (n.ready ? 'You are ready. ' : 'You are not ready yet. ') + readyCount + ' of ' + room.players.length + ' ready';
     n.el.classList.remove('hidden');
   }
 
@@ -142,9 +143,15 @@
   function renderEntry(opts) {
     opts = opts || {};
     clear();
-    root.appendChild(h('h2', null, 'Multiplayer'));
+    var invited = /^[A-Za-z]{4}$/.test(opts.code || '');
+    root.appendChild(h('h2', null, invited ? 'Join room ' + opts.code.toUpperCase() : 'Multiplayer'));
+    if (invited) root.appendChild(h('p', 'plain', 'You have been invited to play. Enter your name, pick a character, then tap I\u2019m ready.'));
     root.appendChild(notice(WIFI));
-    if (opts.message) root.appendChild(h('p', 'mp-error', opts.message));
+    if (opts.message) {
+      var first = h('p', 'mp-error', opts.message);
+      first.setAttribute('role', 'alert');
+      root.appendChild(first);
+    }
 
     var nameLabel = h('label', 'mp-field', 'Your name');
     var name = h('input');
@@ -155,14 +162,13 @@
     nameLabel.appendChild(name);
     root.appendChild(nameLabel);
 
-    var host = h('div', 'stack');
-    host.appendChild(button('Host a game', function () {
-      MPNet.saveName(name.value);
-      MPNet.send({ type: 'create', name: name.value, storyId: Story.current() });
-    }));
-    root.appendChild(host);
+    function problem(text) {
+      var err = root.querySelector('.mp-error.local') || h('p', 'mp-error local');
+      err.textContent = text;
+      err.setAttribute('role', 'alert');
+      if (!err.parentNode) root.insertBefore(err, nameLabel);
+    }
 
-    root.appendChild(h('p', 'mp-or', 'or join a game'));
     var codeLabel = h('label', 'mp-field', 'Room code');
     var code = h('input', 'mp-code');
     code.type = 'text';
@@ -171,15 +177,47 @@
     code.autocapitalize = 'characters';
     code.value = opts.code || '';
     codeLabel.appendChild(code);
-    root.appendChild(codeLabel);
+
+    function doJoin() {
+      var nm = name.value.trim();
+      var cd = code.value.trim().toUpperCase();
+      if (!nm) { problem('Enter your name first.'); name.focus(); return; }
+      if (!/^[A-Z]{4}$/.test(cd)) { problem('Room codes are four letters. Check the code with the host.'); code.focus(); return; }
+      MPNet.saveName(nm);
+      MPNet.send({ type: 'join', code: cd, name: nm });
+    }
+
+    function doHost() {
+      var nm = name.value.trim();
+      if (!nm) { problem('Enter your name first.'); name.focus(); return; }
+      MPNet.saveName(nm);
+      MPNet.send({ type: 'create', name: nm, storyId: Story.current() });
+    }
 
     var join = h('div', 'stack');
-    join.appendChild(button('Join', function () {
-      MPNet.saveName(name.value);
-      MPNet.send({ type: 'join', code: code.value, name: name.value });
-    }));
-    join.appendChild(button('Back to title', backToTitle));
-    root.appendChild(join);
+    var hostRow = h('div', 'stack');
+    hostRow.appendChild(button('Host a game', doHost));
+    var resume = MPNet.hasSession() ? button('Resume your game', function () { MPLobby.resume(); }) : null;
+
+    if (invited) {
+      join.appendChild(button('Join room ' + opts.code.toUpperCase(), doJoin));
+      join.appendChild(button('Back to title', backToTitle));
+      root.appendChild(join);
+      if (resume) { var back = h('div', 'stack'); back.appendChild(resume); root.appendChild(back); }
+      var other = h('details', 'mp-help');
+      other.appendChild(h('summary', null, 'Not this room? Host or use a different code'));
+      other.appendChild(codeLabel);
+      other.appendChild(hostRow);
+      root.appendChild(other);
+    } else {
+      root.appendChild(hostRow);
+      root.appendChild(h('p', 'mp-or', 'or join a game'));
+      root.appendChild(codeLabel);
+      join.appendChild(button('Join', doJoin));
+      join.appendChild(button('Back to title', backToTitle));
+      root.appendChild(join);
+      if (resume) { var again = h('div', 'stack'); again.appendChild(resume); root.appendChild(again); }
+    }
     root.appendChild(instructions());
     show();
     name.focus();
@@ -215,6 +253,7 @@
       root.appendChild(warn);
     }
     root.appendChild(notice(WIFI));
+    root.appendChild(stepper(room, you, mine, inPool));
 
     var join = h('div', 'mp-join');
     var info = h('div', 'mp-join-info');
@@ -265,14 +304,17 @@
       setup.appendChild(h('p', 'plain', (room.setup.narratorPlays ? 'The narrator also plays roles.' : 'The narrator only narrates.')));
       setup.appendChild(h('p', 'plain', 'Choices: ' + chooserLabels()[room.setup.chooser] + '.'));
       setup.appendChild(h('p', 'plain', 'Roles: ' + (room.setup.assignMode === 'pick' ? 'players pick their own.' : 'assigned randomly by the host.')));
+      setup.appendChild(h('p', 'mp-hint', 'Some scenes ask several players for a private choice at once, whoever normally chooses.'));
     }
     root.appendChild(setup);
 
     root.appendChild(h('h3', null, 'Roles'));
-    var hint = room.setup.assignMode === 'pick'
-      ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Roles nobody claims are played by the game.'
-      : 'The host randomizes roles. Each player gets up to ' + cap + '.';
+    var hint = !cap ? 'Roles open up once there is a player to hold them. Until then the game plays every character.'
+      : room.setup.assignMode === 'pick'
+        ? 'Claim the characters you want to play. Each player can hold up to ' + cap + '. Roles nobody claims are played by the game.'
+        : 'The host randomizes roles. Each player gets up to ' + cap + '.';
     root.appendChild(h('p', 'mp-hint', hint));
+    root.appendChild(button('Who\u2019s who', function () { MPCast.open(room, you, 'cast'); }, 'btn small'));
     if (isHost && conflicts.length) {
       var need = MPRoles.minPlayers(roles.map(function (r) { return r.id; }), conflicts);
       var avoid = 0;
@@ -315,9 +357,7 @@
     });
     root.appendChild(grid);
 
-    var summary = mine.length ? 'You will play: ' + mine.map(function (r) { return r.name; }).join(', ') + '.' : 'You have no roles yet.';
-    if (you === room.narratorId) summary += ' You are the narrator and run the story.';
-    root.appendChild(h('p', 'plain', summary));
+    root.appendChild(roleGuide(room, you, mine, inPool, cap));
 
     var go = h('div', 'stack');
     var unclaimed = roles.filter(function (r) { return !room.assignments[r.id]; }).length;
@@ -327,6 +367,55 @@
     root.appendChild(go);
     show();
     updateNav(room, you);
+  }
+
+  // Three steps for every guest: name, role, ready. The current one is announced and marked.
+  function stepper(room, you, mine, inPool) {
+    var me = room.players.filter(function (p) { return p.id === you; })[0];
+    var roleDone = mine.length > 0 || !inPool || room.setup.assignMode === 'random';
+    var readyDone = !!(me && me.ready);
+    var steps = [['Enter your name', true], ['Choose a role', roleDone], ['I\u2019m ready', readyDone]];
+    var at = steps.findIndex(function (s) { return !s[1]; });
+    var ol = h('ol', 'mp-stepper');
+    ol.setAttribute('aria-label', 'Steps to start');
+    steps.forEach(function (s, i) {
+      var li = h('li', (s[1] ? 'done' : '') + (i === at ? ' now' : ''));
+      li.appendChild(h('span', 'step-n', s[1] ? '\u2713' : String(i + 1)));
+      li.appendChild(h('span', null, s[0]));
+      if (i === at) li.setAttribute('aria-current', 'step');
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+
+  // What this player does with roles right now, in plain words for each situation.
+  function roleGuide(room, you, mine, inPool, cap) {
+    var box = h('section', 'mp-guide');
+    box.setAttribute('aria-label', 'Your role');
+    if (you === room.narratorId && !inPool) {
+      box.appendChild(h('h3', null, 'You are the game master'));
+      box.appendChild(h('p', null, 'You narrate and run the story. You do not play a character, so you cannot claim roles. Everyone else chooses theirs.'));
+      return box;
+    }
+    if (mine.length) {
+      box.appendChild(h('h3', null, mine.length > 1 ? 'Your characters' : 'Your character'));
+      mine.forEach(function (r) {
+        var p = h('p');
+        p.appendChild(h('strong', null, r.name));
+        p.appendChild(document.createTextNode(' \u00b7 ' + r.lines + (r.lines === 1 ? ' line' : ' lines') + '. When it is your turn, the Continue button lights up. Read your line aloud, then tap it.'));
+        box.appendChild(p);
+      });
+      if (you === room.narratorId) box.appendChild(h('p', null, 'You also narrate and run the story.'));
+      if (room.setup.assignMode === 'pick') {
+        box.appendChild(h('p', 'mp-hint', mine.length >= cap ? 'That is the most you can hold (' + cap + '). Release one if you want to swap.' : 'You can claim up to ' + (cap - mine.length) + ' more.'));
+      }
+      return box;
+    }
+    box.appendChild(h('h3', null, 'Choose a role'));
+    if (!cap) box.appendChild(h('p', null, 'Roles open once another player joins.'));
+    else if (room.setup.assignMode === 'pick') box.appendChild(h('p', null, 'Tap Claim on the characters you want to play, up to ' + cap + '. Anyone nobody claims is played by the game, so you can also just wait.'));
+    else box.appendChild(h('p', null, 'The host randomizes roles. Yours will appear here, and the game plays any character nobody holds.'));
+    return box;
   }
 
   function field(label, control) {

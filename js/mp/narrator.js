@@ -11,6 +11,7 @@
   var started = false;
   var held = null; // the scene the narrator's engine is waiting on
   var resuming = false;
+  var lastAck = 0;
   var pendingSay = null; // Beth's spoken lines for the option just chosen
 
   var hook = {
@@ -36,7 +37,10 @@
         state: State.data,
         scene: {
           id: p.id, place: p.place || '', bg: p.bg, clock: UI.clockText(State.data.time), beats: beats, final: !!p.final, choiceOwner: p.owner || null, choiceVisible: !!p.ownerVisible,
-          choices: p.choices.map(function (c) { return { label: c.label }; }),
+          choices: p.choices.map(function (c) { return { label: c.label, group: c.group, title: c.title, sub: c.sub }; }),
+          hub: p.hub,
+          caseView: p.caseView,
+          privateVote: !!p.privateVote,
           autoPick: p.autoPick,
           forceVote: !!p.forceVote,
           collect: p.collect,
@@ -51,6 +55,16 @@
       MPNet.send({ type: 'ended' });
     }
   };
+
+  // Acks are replayed on rejoin; only the first one for the scene being held may act, and never an older round's.
+  function fresh(msg) {
+    if (msg.sceneId && held && msg.sceneId !== held.id) return false;
+    if (typeof msg.seq === 'number') {
+      if (msg.seq <= lastAck) return false;
+      lastAck = msg.seq;
+    }
+    return true;
+  }
 
   function begin(room) {
     started = true;
@@ -89,14 +103,14 @@
       Object.assign(State.data, incoming);
       State.save();
       p.proceed();
-    } else if (msg.type === 'collected' && held && held.collect) {
+    } else if (msg.type === 'collected' && held && held.collect && fresh(msg)) {
       var round = held;
       held = null;
       State.data.flags = State.data.flags || {};
       State.data.flags[round.collect.store] = msg.result;
       State.save();
       Engine.choose(round.choices[0]);
-    } else if (msg.type === 'chosen' && held && !held.prop) {
+    } else if (msg.type === 'chosen' && held && !held.prop && fresh(msg)) {
       var c = held.choices[msg.index];
       if (!c) return;
       var lines = (window.GAME.choiceLines || {})[held.id + '|' + c.label];
@@ -116,6 +130,7 @@
       held = null;
       pendingSay = null;
       resuming = false;
+      lastAck = 0;
       State.useSlot('sp');
     }
   };

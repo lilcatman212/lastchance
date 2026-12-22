@@ -174,10 +174,20 @@ function redactScene(room, viewerId) {
     out.secretChoice = true;
     out.ownerIsPlayer = !!owner;
   }
+  if (s.privateVote) {
+    // A private ballot shows each player only their own vote, who has voted, and whether the table agrees.
+    const voters = room.players.filter(p => p.connected);
+    const cast = voters.filter(p => s.votes[p.id] !== undefined);
+    out.votes = s.votes[viewerId] !== undefined ? { [viewerId]: s.votes[viewerId] } : {};
+    out.votedBy = Object.keys(s.votes);
+    out.voterCount = voters.length;
+    out.split = voters.length > 0 && cast.length === voters.length && cast.some(p => s.votes[p.id] !== s.votes[cast[0].id]);
+  }
   if (s.collect) {
     // Each player sees only their own pick, plus who has answered so far.
     out.picks = s.picks && s.picks[viewerId] ? { [viewerId]: s.picks[viewerId] } : {};
-    out.pickedBy = Object.keys(s.picks || {});
+    out.pickedBy = Object.keys(s.submitted || {});
+    out.submitted = !!(s.submitted && s.submitted[viewerId]);
     out.collectors = collectors(room);
   }
   return out;
@@ -223,8 +233,10 @@ function settle(room) {
 
 function broadcast(room) {
   room.updated = Date.now();
+  if (room.scene && room.scene.collect && !room.scene.submitted) room.scene.submitted = {};
   settle(room);
   tryCollect(room);
+  retally(room);
   room.players.forEach(p => send(sockets.get(room.code + ':' + p.id), { type: 'room', room: publicRoom(room, p.id), you: p.id }));
   scheduleSave(room);
   armGame(room);
@@ -347,7 +359,8 @@ function choicesOpen(room) {
 
 // One way forward and no decision to make: the last reader's Continue moves the story on.
 function isSingle(s) {
-  return s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner && !s.collect;
+  // A case review holds until the game master opens the ballot, so reading its last line never moves on by itself.
+  return s.choices.length === 1 && !s.prop && !s.final && !s.choiceOwner && !s.collect && !s.caseView;
 }
 
 // Players who must answer a collect round: the named ones, or everyone who can hold a role, if connected.
@@ -361,7 +374,7 @@ function collectors(room) {
 
 function collectedResult(room) {
   const s = room.scene;
-  return room.players.filter(p => s.picks[p.id]).map(p => ({ player: p.id, name: p.name, roles: rolesOf(room, p.id), ids: s.picks[p.id] }));
+  return room.players.filter(p => s.picks[p.id] && s.submitted[p.id]).map(p => ({ player: p.id, name: p.name, roles: rolesOf(room, p.id), ids: s.picks[p.id] }));
 }
 
 // Every private pick is in: hand the narrator the whole set at once.
@@ -369,16 +382,17 @@ function tryCollect(room) {
   const s = room.scene;
   const narrator = room.players.find(p => p.id === room.narratorId);
   if (room.phase !== 'play' || !s || !s.collect || s.collected || s.chosen !== null || !narrator || !narrator.connected || !choicesOpen(room)) return;
-  if (!collectors(room).every(id => s.picks[id])) return;
+  const need = collectors(room);
+  if (!need.length || !need.every(id => s.submitted[id])) return;
   s.collected = true;
   s.chosen = 0;
-  send(sockets.get(room.code + ':' + room.narratorId), { type: 'collected', seq: s.seq, result: collectedResult(room) });
+  send(sockets.get(room.code + ':' + room.narratorId), { type: 'collected', seq: s.seq, sceneId: s.id, result: collectedResult(room) });
 }
 
 function chosenFor(room, index) {
   room.scene.chosen = index;
   room.scene.cursor = room.scene.beats.length;
-  send(sockets.get(room.code + ':' + room.narratorId), { type: 'chosen', seq: room.scene.seq, index });
+  send(sockets.get(room.code + ':' + room.narratorId), { type: 'chosen', seq: room.scene.seq, sceneId: room.scene.id, index });
 }
 
 function tallyVotes(room) {
@@ -390,6 +404,15 @@ function tallyVotes(room) {
   if (voters.every(p => s.votes[p.id] === first)) chosenFor(room, first);
 }
 
+// A player dropping can leave the connected rest in agreement; the vote must not wait for another tap.
+function retally(room) {
+  const s = room.scene;
+  const narrator = room.players.find(p => p.id === room.narratorId);
+  if (room.phase !== 'play' || !s || s.chosen !== null || s.final || s.collect || s.choiceOwner || !narrator || !narrator.connected) return;
+  if (!choicesOpen(room) || s.choices.length < 2 || !(room.setup.chooser === 'vote' || s.forceVote)) return;
+  if (Object.keys(s.votes).length) tallyVotes(room);
+}
+
 function sanitizeScene(m) {
   if (!m || typeof m.id !== 'string' || !Array.isArray(m.beats) || !Array.isArray(m.choices)) return null;
   if (m.beats.length > 500 || m.choices.length > 20) return null;
@@ -398,7 +421,23 @@ function sanitizeScene(m) {
     if (b.who) out.who = String(b.who).slice(0, 20);
     return out;
   });
-  const choices = m.choices.map(c => ({ label: String(c.label || '').slice(0, 500) }));
+  const text = (v, n) => String(v || '').slice(0, n);
+  const choices = m.choices.map(c => {
+    const out = { label: text(c.label, 500) };
+    if (c.group) { out.group = text(c.group, 30); out.title = text(c.title, 80); out.sub = text(c.sub, 80); }
+    return out;
+  });
+  const cv = m.caseView;
+  const caseView = cv && typeof cv === 'object' && Array.isArray(cv.items) ? {
+    title: text(cv.title, 60), intro: text(cv.intro, 200), empty: text(cv.empty, 200), note: text(cv.note, 200),
+    items: cv.items.slice(0, 30).map(i => ({ title: text(i.title, 80), text: text(i.text, 300) }))
+  } : null;
+  const hubIn = m.hub;
+  const hub = hubIn && typeof hubIn === 'object' ? {
+    title: text(hubIn.title, 60), actions: Number.isInteger(hubIn.actions) ? hubIn.actions : 0,
+    groups: Array.isArray(hubIn.groups) ? hubIn.groups.slice(0, 6).map(g => text(g, 30)) : [],
+    used: Array.isArray(hubIn.used) ? hubIn.used.slice(0, 40).map(u => ({ group: text(u.group, 30), title: text(u.title, 80), sub: text(u.sub, 80) })) : []
+  } : null;
   beats.forEach((b, i) => {
     const only = m.beats[i].only;
     if (Array.isArray(only) && only.length && only.length <= 8) b.only = only.map(r => String(r).slice(0, 20));
@@ -409,6 +448,7 @@ function sanitizeScene(m) {
   const collect = c && Array.isArray(c.options) && c.options.length && c.options.length <= 30
     ? {
       prompt: String(c.prompt || '').slice(0, 300),
+      submit: String(c.submit || '').slice(0, 40),
       max: Math.max(1, Math.min(5, Number(c.max) || 1)),
       options: c.options.map(o => ({ id: String(o.id).slice(0, 40), label: String(o.label || o.id).slice(0, 80) })),
       players: Array.isArray(c.players) ? c.players.slice(0, 20).map(p => String(p).slice(0, 40)) : null,
@@ -421,6 +461,9 @@ function sanitizeScene(m) {
     choiceVisible: !!m.choiceVisible,
     autoPick: Number.isInteger(m.autoPick) ? m.autoPick : null,
     forceVote: !!m.forceVote,
+    privateVote: !!m.privateVote,
+    caseView,
+    hub,
     collect
   };
 }
@@ -446,7 +489,7 @@ function handle(ws, msg) {
   if (msg.type === 'join') {
     const room = rooms.get(String(msg.code || '').toUpperCase());
     const name = cleanName(msg.name);
-    if (!room) return send(ws, { type: 'error', message: 'No room with that code.' });
+    if (!room) return send(ws, { type: 'error', message: 'No room with that code. Check the four letters with the host.' });
     if (!name) return send(ws, { type: 'error', message: 'Enter a name first.' });
     if (room.phase !== 'lobby') return send(ws, { type: 'error', message: 'That game has already started. Use Continue on the title screen to rejoin.' });
     if (room.players.length >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'That room is full.' });
@@ -478,6 +521,7 @@ function handle(ws, msg) {
     if (room.scene) {
       delete room.scene.votes[me.id];
       if (room.scene.picks) delete room.scene.picks[me.id];
+      if (room.scene.submitted) delete room.scene.submitted[me.id];
     }
     send(ws, { type: 'gone' });
     sockets.delete(room.code + ':' + me.id);
@@ -559,6 +603,7 @@ function handle(ws, msg) {
   if (room.phase !== 'play') return;
   if (('index' in msg && !Number.isInteger(msg.index)) || ('cursor' in msg && !Number.isInteger(msg.cursor))) return;
   const s = room.scene;
+  if (s && s.collect && !s.submitted) s.submitted = {};
   const narratorPlayer = room.players.find(p => p.id === room.narratorId);
   if (!isNarrator && !(narratorPlayer && narratorPlayer.connected)) return;
 
@@ -569,8 +614,8 @@ function handle(ws, msg) {
       if (!clean) return send(ws, { type: 'error', message: 'Bad scene.' });
       const same = msg.resume && s && s.id === clean.id;
       room.scene = Object.assign(clean, same
-        ? { seq: s.seq, cursor: s.cursor, chosen: s.chosen, votes: s.votes, propDone: s.propDone, picks: s.picks || {}, collected: !!s.collected }
-        : { seq: (s ? s.seq : 0) + 1, cursor: 0, chosen: null, votes: {}, picks: {}, collected: false });
+        ? { seq: s.seq, cursor: s.cursor, chosen: s.chosen, votes: s.votes, propDone: s.propDone, picks: s.picks || {}, submitted: s.submitted || {}, collected: !!s.collected }
+        : { seq: (s ? s.seq : 0) + 1, cursor: 0, chosen: null, votes: {}, picks: {}, submitted: {}, collected: false });
       if (msg.state && JSON.stringify(msg.state).length < 300000) room.state = msg.state;
       break;
     }
@@ -612,8 +657,15 @@ function handle(ws, msg) {
       if (collectors(room).indexOf(me.id) === -1 || !Array.isArray(msg.ids)) return;
       const valid = new Set(s.collect.options.map(o => o.id));
       const ids = Array.from(new Set(msg.ids.map(String)));
-      if (!ids.length || ids.length > s.collect.max || !ids.every(i => valid.has(i))) return;
-      s.picks[me.id] = ids;
+      if (ids.length > s.collect.max || !ids.every(i => valid.has(i))) return;
+      if (s.submitted[me.id]) return;
+      if (ids.length) s.picks[me.id] = ids; else delete s.picks[me.id];
+      break;
+    }
+    case 'submit': {
+      if (!s || !s.collect || msg.seq !== s.seq || s.collected || !choicesOpen(room)) return;
+      if (collectors(room).indexOf(me.id) === -1 || s.submitted[me.id] || !s.picks[me.id]) return;
+      s.submitted[me.id] = true;
       break;
     }
     case 'choose': {
@@ -659,8 +711,8 @@ function attach(ws, room, player) {
   broadcast(room);
   // A choice made while the narrator was away is delivered now.
   if (room.phase === 'play' && room.scene && room.scene.chosen !== null && player.id === room.narratorId) {
-    if (room.scene.collected) send(ws, { type: 'collected', seq: room.scene.seq, result: collectedResult(room) });
-    else send(ws, { type: 'chosen', seq: room.scene.seq, index: room.scene.chosen });
+    if (room.scene.collected) send(ws, { type: 'collected', seq: room.scene.seq, sceneId: room.scene.id, result: collectedResult(room) });
+    else send(ws, { type: 'chosen', seq: room.scene.seq, sceneId: room.scene.id, index: room.scene.chosen });
   }
 }
 

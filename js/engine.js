@@ -26,7 +26,7 @@
   function resolveCollect(c) {
     var d = State.data;
     function val(v) { return typeof v === 'function' ? v(d) : v; }
-    return { prompt: val(c.prompt) || '', options: val(c.options) || [], players: val(c.players) || null, exclude: val(c.exclude) || [], max: c.max || 1, store: val(c.store) };
+    return { prompt: val(c.prompt) || '', submit: val(c.submit) || '', options: val(c.options) || [], players: val(c.players) || null, exclude: val(c.exclude) || [], max: c.max || 1, store: val(c.store) };
   }
 
   // A story can hand a dead or absent character's lines to someone else, and name whoever now holds the role in narration.
@@ -64,6 +64,17 @@
       paragraphs.push({ t: '[Dead end in scene ' + State.data.scene + ']' });
     }
 
+    var hub = null;
+    if (s.hub) {
+      var flags = State.data.flags || {};
+      hub = {
+        title: s.hub.title, groups: s.hub.groups || [], actions: State.data.actions,
+        used: s.choices.filter(function (c) { return c.lead && flags[c.lead]; }).map(function (c) { return { group: c.group, title: c.title, sub: c.sub }; })
+      };
+    }
+
+    var caseView = s.caseView ? s.caseView(State.data) : null;
+
     var place = typeof s.place === 'function' ? s.place(State.data) : s.place;
     var who = Stage.speakerFor(State.data.scene);
     var bg = Stage.bgFor(place);
@@ -71,6 +82,9 @@
       Engine.hook.scene({
         id: State.data.scene, place: place, paragraphs: paragraphs, choices: s.prop ? [] : choices, who: who, bg: bg,
         prop: s.prop || null,
+        hub: hub,
+        caseView: caseView,
+        privateVote: !!s.privateVote,
         final: !!s.end,
         // Decisions that belong to one character; 'lead' means whoever leads right now.
         ownerVisible: !!s.ownerVisible,
@@ -91,7 +105,7 @@
       }, 300);
       return;
     }
-    UI.showScene({ place: place, paragraphs: paragraphs, choices: choices, who: who, bg: bg }, Engine.choose);
+    UI.showScene({ place: place, paragraphs: paragraphs, choices: choices, who: who, bg: bg, hub: hub, caseView: caseView }, Engine.choose);
   }
 
   function snapshot(d) {
@@ -179,7 +193,10 @@
       }
       if (c.action === 'title') {
         if (Engine.hook) Engine.hook.title();
-        else Score.show(State.data, { label: 'Return to title', onClose: UI.showTitle });
+        else {
+          var finished = State.data;
+          Score.show(finished, { label: Epilogue.available() ? 'Continue' : 'Return to title', onClose: function () { Epilogue.after(finished, UI.showTitle); } });
+        }
         return;
       }
       Engine.enter(c.next);

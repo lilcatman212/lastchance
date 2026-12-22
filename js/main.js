@@ -22,7 +22,9 @@
       history.replaceState(null, '', location.pathname);
       setMode('multi');
       UI.showTitle();
-      MPLobby.open({ code: m[1].toUpperCase() });
+      var saved = MPNet.session();
+      // A device that already holds a seat in this room rejoins it instead of asking to join again.
+      if (saved && saved.code === m[1].toUpperCase()) MPLobby.resume(); else MPLobby.open({ code: m[1].toUpperCase() });
       return;
     }
     UI.showTitle();

@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server/server.js",
     "test": "node tools/mp-test.js",
-    "test:kings-head": "node tools/kings-head-accusation.js && node tools/kings-head-story.js"
+    "test:kings-head": "node tools/kings-head-accusation.js && node tools/kings-head-story.js && node tools/kings-head-hub.js"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

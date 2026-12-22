@@ -48,7 +48,7 @@
     ],
     choices: [
       { label: `Bolt for the door with the ledger.`, effects: { set: { paiva_run: true } }, next: 'K_run_route' },
-      { label: `Stay where you are and bluff it out.`, effects: { set: { paiva_stays: true } }, next: 'K_final_accuse' }
+      { label: `Stay where you are and bluff it out.`, effects: { set: { paiva_stays: true } }, next: 'K_case' }
     ],
     // He runs when the night has worn him down, and stays when it has not.
     autoPick: function (d) { return stress(d) >= 3 ? 0 : 1; }
@@ -70,7 +70,7 @@
       `The coat tears. A flat book, black and heavy, wrapped in oilcloth, falls to the floor, and a ticket for the noon sailing from Danbury flutters after it.`,
       { t: `"Arthur's ledger!"`, who: 'weston' }
     ],
-    next: 'K_final_accuse'
+    next: 'K_case'
   };
 
   S.K_run_escape = {
@@ -81,16 +81,54 @@
       { t: `"That crook! He had the ledger all along."`, who: 'simon' },
       `Simon is left looking at the empty doorway as if it has taken the floor from under him.`
     ],
-    next: 'K_final_accuse'
+    next: 'K_case'
   };
 
   /* ---------- The accusation ---------- */
+
+  // What the table can lay out before the vote: shared clues only, never anyone's private notes.
+  var CASE_ITEMS = [
+    { ids: ['C_GUN', 'C_GUN2'], title: 'The revolver', text: 'It was kept under the bar, and one chamber had been fired.' },
+    { ids: ['C_ROBBERY'], title: 'The old robbery report', text: 'It says plainly that Simon never fired a shot.' },
+    { ids: ['C_FUSE'], title: 'The fuse', text: 'It was reseated by a hand. No storm did that.' },
+    { ids: ['C_PHONE'], title: 'The telephone', text: 'The line was dead from a quarter to eight.' },
+    { ids: ['C_PAIVA_OUT'], title: 'The back passage', text: 'Paiva was seen going through before the lights failed.' },
+    { ids: ['C_VOICES'], title: 'Voices at the office door', text: 'One gruff, one young and quiet, asking if the old man was still in his corner.' },
+    { ids: ['C_SAILING'], title: 'The sailing notice', text: 'A noon sailing to New York, circled in pencil.' },
+    { ids: ['C_FRAME'], title: 'The bar rag', text: 'Stiff with powder, and found in Liam\'s coat.' },
+    { ids: ['C_BROKE'], title: 'Henue\'s coat', text: 'Pawn tickets and a tailor\'s final demand.' },
+    { ids: ['C_PAPER', 'C_ENVELOPE'], title: 'Jimbo\'s warning', text: 'A 1914 clipping about Arthur Whitmore, and a letter saying he knew who was there.' },
+    { ids: ['C_ARGUMENT', 'C_LETTER'], title: 'Arthur Whitmore', text: 'Seen quarrelling with Simon, and a letter in his hand saying he meant to leave.' }
+  ];
+
+  window.GAME.caseItems = CASE_ITEMS;
+
+  S.K_case = {
+    place: `The King's Head`,
+    text: [
+      `Everything the night has given you is on the table. Before anyone names a name, say out loud what you believe and why.`
+    ],
+    caseView: function (d) {
+      var items = CASE_ITEMS.filter(function (it) { return anyOf(d, it.ids); }).map(function (it) { return { title: it.title, text: it.text }; });
+      return {
+        title: 'Make your case',
+        intro: 'Review the evidence, then discuss your theory aloud.',
+        items: items,
+        empty: 'You found very little tonight. Talk through what you do know before you vote.',
+        note: 'The vote is private. The table must agree unanimously.'
+      };
+    },
+    continueLabel: 'Open ballot',
+    next: 'K_final_accuse'
+  };
 
   S.K_final_accuse = {
     place: `The King's Head`,
     checkpoint: true,
     // The ending is the whole room's call, whoever normally picks the options.
     forceVote: true,
+    // Nobody sees how anyone else voted, only whether the table agrees.
+    privateVote: true,
     text: [
       `Everything the night has given you is on the table. Whoever you name will be taken away, and whoever you do not name will walk out of that door when it opens.`
     ],

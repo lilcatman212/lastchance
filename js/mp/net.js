@@ -102,7 +102,7 @@
 
     rejoin: function () {
       var s = MPNet.session();
-      if (s) MPNet.send({ type: 'rejoin', code: s.code, token: s.token });
+      if (s) { emit({ type: '_rejoin' }); MPNet.send({ type: 'rejoin', code: s.code, token: s.token }); }
     }
   };
 

@@ -499,6 +499,14 @@ async function live() {
     b.send({ type: 'pick', seq: seqK, ids: ['accuse'] });
     c.send({ type: 'pick', seq: seqK, ids: ['police'] });
     a.send({ type: 'pick', seq: seqK, ids: ['nobody'] });
+    await wait(100);
+    check('live: a pick is only a draft until it is submitted', () => {
+      assert.strictEqual(a.room.scene.pickedBy.length, 0);
+      assert.strictEqual(a.collected.length, 0);
+    });
+    b.send({ type: 'submit', seq: seqK + 99 });
+    b.send({ type: 'submit', seq: seqK });
+    c.send({ type: 'submit', seq: seqK });
     await until(() => b.room.scene.pickedBy.length === 2, 'two picks');
     check('live: a pick stays private to the player who made it', () => {
       assert.deepStrictEqual(c.room.scene.picks, { [c.you]: ['police'] });
@@ -508,7 +516,11 @@ async function live() {
       assert.strictEqual(a.room.scene.pickedBy.length, 2);
       assert.strictEqual(a.collected.length, 0);
     });
+    b.send({ type: 'pick', seq: seqK, ids: ['police'] });
+    await wait(100);
+    check('live: a submitted answer cannot be changed', () => assert.deepStrictEqual(b.room.scene.picks[b.you], ['accuse']));
     a.send({ type: 'pick', seq: seqK, ids: ['police'] });
+    a.send({ type: 'submit', seq: seqK });
     await until(() => a.collected.length === 1, 'collected');
     check('live: the narrator receives every pick once all have answered', () => {
       const r = a.collected[0].result;
@@ -524,11 +536,51 @@ async function live() {
     a.send({ type: 'advance', seq: seqK2, cursor: 0 });
     await until(() => a.room.scene.cursor === 1, 'K2 line read');
     b.send({ type: 'pick', seq: seqK2, ids: ['police'] });
+    b.send({ type: 'submit', seq: seqK2 });
     await wait(100);
     check('live: a player outside the round cannot answer it', () => assert.strictEqual(a.collected.length, 1));
     c.send({ type: 'pick', seq: seqK2, ids: ['accuse'] });
+    c.send({ type: 'submit', seq: seqK2 });
     await until(() => a.collected.length === 2, 'named players collected');
     check('live: a named-player round ends when they have answered', () => assert.deepStrictEqual(a.collected[1].result.map(x => x.player), [c.you]));
+    check('live: the ack names the scene it belongs to', () => assert.strictEqual(a.collected[1].sceneId, 'K2'));
+
+    // Up to two picks: a third is refused, a pick can be swapped, and nothing resolves before Submit.
+    const two = Object.assign({}, round, { max: 2, options: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }, { id: 'z', label: 'Z' }], players: [c.you] });
+    a.send(scene('K3', {}, { beats: [{ type: 'narr', text: 'Pick.' }], choices: [{ label: 'Continue' }], collect: two }));
+    await sawScene('K3');
+    const seqK3 = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqK3, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'K3 line read');
+    c.send({ type: 'pick', seq: seqK3, ids: ['x'] });
+    await wait(100);
+    check('live: one pick of two waits for Submit', () => assert.strictEqual(a.collected.length, 2));
+    c.send({ type: 'pick', seq: seqK3, ids: ['x', 'y', 'z'] });
+    await wait(60);
+    check('live: a third pick is refused', () => assert.deepStrictEqual(c.room.scene.picks[c.you], ['x']));
+    c.send({ type: 'pick', seq: seqK3, ids: ['x', 'z'] });
+    await until(() => (c.room.scene.picks[c.you] || []).length === 2, 'two drafted');
+    c.send({ type: 'pick', seq: seqK3, ids: [] });
+    await until(() => !c.room.scene.picks[c.you], 'draft cleared');
+    c.send({ type: 'submit', seq: seqK3 });
+    await wait(80);
+    check('live: nothing can be submitted with zero picks', () => assert.strictEqual(a.collected.length, 2));
+    c.send({ type: 'pick', seq: seqK3, ids: ['y', 'z'] });
+    c.send({ type: 'submit', seq: seqK3 });
+    c.send({ type: 'submit', seq: seqK3 });
+    await until(() => a.collected.length === 3, 'two picks submitted');
+    await wait(80);
+    check('live: two picks submit once and arrive together', () => {
+      assert.strictEqual(a.collected.length, 3);
+      assert.deepStrictEqual(a.collected[2].result[0].ids, ['y', 'z']);
+    });
+
+    // A round nobody connected can answer holds instead of resolving empty.
+    a.send(scene('K4', {}, { beats: [{ type: 'narr', text: 'Nobody.' }], choices: [{ label: 'Continue' }], collect: Object.assign({}, round, { players: ['ghost'] }) }));
+    await sawScene('K4');
+    a.send({ type: 'advance', seq: a.room.scene.seq, cursor: 0 });
+    await wait(150);
+    check('live: a round with nobody to answer does not resolve empty', () => assert.strictEqual(a.collected.length, 3));
 
     a.send({
       type: 'scene', state: { scene: 'S3' },
@@ -545,6 +597,64 @@ async function live() {
     await until(() => a.propDone.length === 1, 'prop done');
     check('live: the narrator receives the evidence result', () => assert.deepStrictEqual(a.propDone[0].state.flags, { b: 1 }));
 
+    // A case review waits for the game master to open the ballot.
+    a.send(scene('CV', {}, { beats: [{ type: 'narr', text: 'Case.' }], choices: [{ label: 'Open ballot' }], caseView: { title: 'Make your case', intro: '', empty: '', note: '', items: [{ title: 'The fuse', text: 'Reseated.' }] } }));
+    await sawScene('CV');
+    const seqCV = a.room.scene.seq;
+    const beforeCV = a.chosen.length;
+    a.send({ type: 'advance', seq: seqCV, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'CV read');
+    await wait(100);
+    check('live: a case review holds after its last line', () => assert.strictEqual(a.chosen.length, beforeCV));
+    check('live: players see the same evidence list', () => assert.strictEqual(b.room.scene.caseView.items[0].title, 'The fuse'));
+    b.send({ type: 'choose', seq: seqCV, index: 0 });
+    await wait(80);
+    check('live: only the game master can open the ballot', () => assert.strictEqual(a.chosen.length, beforeCV));
+    a.send({ type: 'choose', seq: seqCV, index: 0 });
+    await until(() => a.chosen.length === beforeCV + 1, 'ballot opened');
+
+    // A private ballot: nobody sees another vote, a split is announced, unanimity resolves once.
+    a.send(scene('V8', {}, { beats: [{ type: 'narr', text: 'Ballot.' }], choices: [{ label: 'One' }, { label: 'Two' }], forceVote: true, privateVote: true }));
+    await sawScene('V8');
+    const seqP = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqP, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'V8 read');
+    const beforeP = a.chosen.length;
+    a.send({ type: 'vote', seq: seqP, index: 0 });
+    b.send({ type: 'vote', seq: seqP, index: 1 });
+    c.send({ type: 'vote', seq: seqP, index: 1 });
+    await until(() => b.room.scene.split === true, 'split flagged');
+    check('live: a private ballot shows each player only their own vote', () => {
+      assert.deepStrictEqual(b.room.scene.votes, { [b.you]: 1 });
+      assert.deepStrictEqual(c.room.scene.votes, { [c.you]: 1 });
+      assert.strictEqual(b.room.scene.votedBy.length, 3);
+    });
+    check('live: a split private ballot stays open and says so', () => assert.strictEqual(a.chosen.length, beforeP));
+    a.send({ type: 'vote', seq: seqP, index: 0 });
+    await wait(60);
+    a.send({ type: 'vote', seq: seqP, index: 1 });
+    await until(() => a.chosen.length === beforeP + 1, 'unanimous');
+    await wait(100);
+    check('live: a unanimous private ballot resolves exactly once', () => {
+      assert.strictEqual(a.chosen.length, beforeP + 1);
+      assert.strictEqual(a.chosen[beforeP].index, 1);
+    });
+
+    // A vote held up by one player settles when that player drops and the rest agree.
+    a.send(scene('V9', {}, { beats: [{ type: 'narr', text: 'Vote.' }], choices: [{ label: 'One' }, { label: 'Two' }], forceVote: true }));
+    await sawScene('V9');
+    const seqV = a.room.scene.seq;
+    a.send({ type: 'advance', seq: seqV, cursor: 0 });
+    await until(() => a.room.scene.cursor === 1, 'V9 read');
+    const beforeV = a.chosen.length;
+    a.send({ type: 'vote', seq: seqV, index: 1 });
+    b.send({ type: 'vote', seq: seqV, index: 1 });
+    await wait(100);
+    check('live: a vote waits while a connected player has not voted', () => assert.strictEqual(a.chosen.length, beforeV));
+    c.ws.close();
+    await until(() => a.chosen.length === beforeV + 1, 'vote settles on drop');
+    check('live: a vote settles when the last holdout disconnects', () => assert.strictEqual(a.chosen[beforeV].index, 1));
+
     b.ws.close();
     await until(() => !a.room.players.find(p => p.id === b.you).connected, 'disconnect');
     const b2 = client();
@@ -553,12 +663,46 @@ async function live() {
     await until(() => b2.room && b2.you === b.you, 'rejoin');
     check('live: a dropped player rejoins with their token', () => assert.strictEqual(b2.room.phase, 'play'));
 
+    // A player who submitted, dropped and came back is still counted as answered, and cannot answer twice.
+    a.send(scene('R1', {}, { beats: [{ type: 'narr', text: 'Answer.' }], choices: [{ label: 'Continue' }], collect: Object.assign({}, round, { players: [b.you, a.you] }) }));
+    await until(() => b2.room.scene && b2.room.scene.id === 'R1', 'R1');
+    const seqR = b2.room.scene.seq;
+    a.send({ type: 'advance', seq: seqR, cursor: 0 });
+    await until(() => b2.room.scene.cursor === 1, 'R1 read');
+    b2.send({ type: 'pick', seq: seqR, ids: ['accuse'] });
+    b2.send({ type: 'submit', seq: seqR });
+    await until(() => b2.room.scene.submitted, 'R1 submitted');
+    b2.ws.close();
+    await until(() => !a.room.players.find(p => p.id === b.you).connected, 'drop after submit');
+    const b3 = client();
+    await b3.ready;
+    b3.send({ type: 'rejoin', code, token: b.token });
+    await until(() => b3.room && b3.room.scene && b3.room.scene.id === 'R1', 'rejoin R1');
+    check('live: a rejoining player still shows as submitted with their pick kept', () => {
+      assert.strictEqual(b3.room.scene.submitted, true);
+      assert.deepStrictEqual(b3.room.scene.picks[b.you], ['accuse']);
+    });
+    b3.send({ type: 'pick', seq: seqR, ids: ['police'] });
+    await wait(80);
+    check('live: a rejoin cannot be used to change a submitted answer', () => assert.deepStrictEqual(b3.room.scene.picks[b.you], ['accuse']));
+    b3.ws.close();
+    await until(() => !a.room.players.find(p => p.id === b.you).connected, 'b3 dropped');
+    const b4 = client();
+    await b4.ready;
+    b4.send({ type: 'rejoin', code, token: b.token });
+    await until(() => b4.room && b4.you === b.you, 'b4 rejoin');
+    check('live: repeated rejoins never duplicate the player or their roles', () => {
+      assert.strictEqual(b4.room.players.filter(p => p.id === b.you).length, 1);
+      assert.strictEqual(b4.room.players.length, 3);
+      assert.strictEqual(b4.room.assignments[RA], b.you);
+    });
+
     a.ws.close();
-    await until(() => b2.room.paused, 'pause');
-    b2.send({ type: 'vote', seq: seq2, index: 0 });
+    await until(() => b4.room.paused, 'pause');
+    b4.send({ type: 'vote', seq: seq2, index: 0 });
     await wait(100);
-    check('live: play pauses while the narrator is offline', () => assert(b2.room.paused));
-    [b2, c].forEach(x => x.ws.close());
+    check('live: play pauses while the narrator is offline', () => assert(b4.room.paused));
+    [b4, c].forEach(x => x.ws.close());
   } finally {
     srv.kill();
     fs.rmSync(TMP, { recursive: true, force: true });

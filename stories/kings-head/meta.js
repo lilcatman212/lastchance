@@ -81,6 +81,48 @@
         value: function (d) { return (d.flags || {}).paiva_shot ? 0 : 1; }
       }
     ],
+    // The epilogue shows what the table found, then keeps the solution behind an explicit reveal.
+    epilogue: {
+      evidence: function (d) {
+        return (G.caseItems || []).filter(function (it) { return it.ids.some(function (id) { return d.clues.indexOf(id) !== -1; }); })
+          .map(function (it) { return { title: it.title }; });
+      },
+      reveal: function (d) {
+        var f = d.flags || {};
+        var branch = {
+          END_justice: 'Simon and Paiva were taken away together, and the ledger went into an evidence box.',
+          END_unproven: 'You named the right two, but without proof that held they were sent home, and Paiva sailed with the ledger.',
+          END_paiva_gone: 'Simon was taken, but Paiva slipped out in the confusion and the ledger left with him.',
+          END_paiva_free: 'Simon was taken, and Paiva walked out of the door with the ledger.',
+          END_simon_free: 'Paiva was taken, and Simon went back to his bar with his secrets intact.',
+          END_wrong: 'The wrong people were named. Simon and Paiva got clean away.',
+          ACC_end_right: 'Your table named the right pair before anyone had searched the pub, so nothing could be proved.',
+          ACC_end_partial: 'Your table named Simon before anyone had searched the pub. He was part of it, but the second killer walked away unnamed.',
+          ACC_end_wrong: 'Your table named the wrong people before anyone had searched the pub, and the real killers were never looked at.'
+        }[d.ending] || 'The case closed on the evidence you had.';
+        var arthur = f.weston_asked_quiet ? 'Arthur Whitmore survived Simon\u2019s attack in 1914 and walked away from this town. Weston learns it from a postcard a month later.'
+          : f.weston_demanded ? 'Weston heard only Simon\u2019s confession, and believes for the rest of his life that his father was murdered in this house.'
+          : f.weston_walked ? 'Weston never asked, so what became of his father stays an open question.'
+          : '';
+        var seen = d.flags || {};
+        // A lead that never unlocked on this table's path was not missed.
+        var unlocked = function (c) { return ((c.requires && c.requires.flags) || []).every(function (k) { return !!seen[k]; }); };
+        var leads = ((G.scenes.K_hub && G.scenes.K_hub.choices) || []).filter(function (c) { return c.lead && !seen[c.lead] && unlocked(c); })
+          .map(function (c) { return (c.group === 'Question' ? 'Not questioned: ' : 'Not investigated: ') + c.title; });
+        var clues = (G.caseItems || []).filter(function (it) { return !it.ids.some(function (id) { return d.clues.indexOf(id) !== -1; }); })
+          .map(function (it) { return it.title + ': ' + it.text; });
+        return {
+          branch: [branch].concat(arthur ? [arthur] : []),
+          truth: [
+            'Simon and Paiva planned Jimbo\u2019s death together. The fuse was reseated by a hand, the telephone line was already dead, and in the dark one of them fired the shot that killed him.',
+            'Jimbo had spent twenty years being told he imagined things. He knew what happened to Arthur Whitmore in 1914: Simon struck him down in the cellar and took his ledger.',
+            'Paiva never meant to share it. He planned to take the ledger and the noon sailing to New York, and leave Simon with nothing.'
+          ],
+          leads: leads,
+          clues: clues
+        };
+      }
+    },
     endings: {
       ACC_end_right: { score: 0.5, text: 'Right answer, no evidence' },
       ACC_end_partial: { score: 0.3, text: 'Half the truth' },
